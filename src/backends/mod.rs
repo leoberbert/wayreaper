@@ -1,6 +1,8 @@
 //! Compositor backends.
 
 mod backend;
+pub mod gnome;
+pub mod kde;
 pub mod niri;
 
 use clap::ValueEnum;
@@ -35,6 +37,9 @@ impl BackendKind {
     }
 
     pub fn is_implemented(self) -> bool {
-        matches!(self, BackendKind::Niri)
+        matches!(
+            self,
+            BackendKind::Niri | BackendKind::Kde | BackendKind::Gnome
+        )
     }
 }

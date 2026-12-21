@@ -29,6 +29,13 @@ pub struct Cli {
     #[arg(long, conflicts_with_all = ["inspect", "list", "doctor", "escalate"])]
     pub force: bool,
 
+    /// Disconnect the window's client through the compositor, like xkill (GNOME)
+    #[arg(
+        long,
+        conflicts_with_all = ["graceful", "force", "inspect", "list", "doctor", "timeout", "escalate"]
+    )]
+    pub disconnect: bool,
+
     /// Show information about a window without touching it
     #[arg(long, conflicts_with_all = ["list", "doctor", "timeout", "dry_run"])]
     pub inspect: bool,
@@ -97,6 +104,8 @@ impl Cli {
         } else {
             let action = if self.graceful {
                 Action::Graceful
+            } else if self.disconnect {
+                Action::Disconnect
             } else if self.force {
                 Action::Force
             } else {
@@ -139,6 +148,8 @@ mod tests {
     fn rejects_contradictory_flags() {
         for args in [
             &["--graceful", "--force"][..],
+            &["--disconnect", "--force"],
+            &["--disconnect", "--timeout", "2"],
             &["--inspect", "--force"],
             &["--list", "--focused"],
             &["--doctor", "--dry-run"],

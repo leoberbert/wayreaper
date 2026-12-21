@@ -146,7 +146,7 @@ fn to_window_info(w: NiriWindow, workspaces: &HashMap<u64, NiriWorkspace>) -> Wi
     WindowInfo {
         id: WindowId {
             backend: NAME,
-            raw: w.id,
+            raw: w.id.to_string(),
         },
         backend: NAME,
         app_id: w.app_id,
@@ -158,8 +158,10 @@ fn to_window_info(w: NiriWindow, workspaces: &HashMap<u64, NiriWorkspace>) -> Wi
             width: l.window_size.0,
             height: l.window_size.1,
         }),
-        focused: w.is_focused,
+        position: None,
+        focused: Some(w.is_focused),
         floating: Some(w.is_floating),
+        client: None,
     }
 }
 
@@ -217,8 +219,19 @@ impl WindowBackend for NiriBackend {
         }
     }
 
+    fn disconnect_client(&self, _window: &WindowInfo) -> Result<()> {
+        Err(Error::Unsupported(
+            "niri has no action to disconnect a client; use --force".into(),
+        ))
+    }
+
     fn close_window(&self, window: &WindowInfo) -> Result<()> {
-        match self.call(&Request::Action(Action::CloseWindow { id: window.id.raw }))? {
+        let id = window
+            .id
+            .raw
+            .parse()
+            .map_err(|_| comm(format!("`{}` is not a niri window id", window.id)))?;
+        match self.call(&Request::Action(Action::CloseWindow { id }))? {
             Response::Handled => Ok(()),
             other => Err(comm(format!("unexpected reply to CloseWindow: {other:?}"))),
         }

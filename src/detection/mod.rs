@@ -4,6 +4,8 @@ mod environment;
 
 pub use environment::Environment;
 
+use crate::backends::gnome::GnomeBackend;
+use crate::backends::kde::KdeBackend;
 use crate::backends::niri::NiriBackend;
 use crate::backends::{BackendKind, WindowBackend};
 use crate::error::{Error, Result};
@@ -17,6 +19,8 @@ pub fn connect_kind(kind: BackendKind, env: &Environment) -> Result<Box<dyn Wind
             })?;
             Ok(Box::new(NiriBackend::connect(socket)?))
         }
+        BackendKind::Kde => Ok(Box::new(KdeBackend::connect()?)),
+        BackendKind::Gnome => Ok(Box::new(GnomeBackend::connect()?)),
         other => Err(Error::BackendNotImplemented(other.as_str().into())),
     }
 }

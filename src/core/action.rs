@@ -25,6 +25,8 @@ const KILL_CONFIRM: Duration = Duration::from_secs(2);
 pub enum Action {
     /// Ask the compositor to close the window.
     Graceful,
+    /// Disconnect the window's client through the compositor (xkill semantics).
+    Disconnect,
     /// SIGTERM the owning process.
     Terminate,
     /// SIGKILL the owning process.
@@ -72,21 +74,28 @@ pub fn execute(
     security: &SecurityContext,
 ) -> Result<ActionReport> {
     match action {
-        Action::Graceful => graceful(backend, window, opts),
+        Action::Graceful | Action::Disconnect => via_compositor(backend, window, action, opts),
         Action::Terminate | Action::Force => {
             process_action(backend, window, action, opts, security)
         }
     }
 }
 
-fn graceful(
+/// Actions the compositor performs itself, without any process signal.
+fn via_compositor(
     backend: &dyn WindowBackend,
     window: &WindowInfo,
+    action: Action,
     opts: ActionOptions,
 ) -> Result<ActionReport> {
-    if !backend.capabilities().graceful_close.is_usable() {
+    let caps = backend.capabilities();
+    let (usable, what) = match action {
+        Action::Disconnect => (caps.disconnect_client, "disconnect a client"),
+        _ => (caps.graceful_close, "request a graceful close"),
+    };
+    if !usable.is_usable() {
         return Err(Error::Unsupported(format!(
-            "backend `{}` cannot request a graceful close",
+            "backend `{}` cannot {what}",
             backend.name()
         )));
     }
@@ -97,11 +106,14 @@ fn graceful(
         )));
     }
     if !opts.dry_run {
-        backend.close_window(window)?;
+        match action {
+            Action::Disconnect => backend.disconnect_client(window)?,
+            _ => backend.close_window(window)?,
+        }
     }
     Ok(ActionReport {
         window: window.clone(),
-        action: Action::Graceful,
+        action,
         process: None,
         signals_sent: Vec::new(),
         shared_with: Vec::new(),
@@ -131,10 +143,8 @@ fn process_action(
     security.check(&info)?;
 
     // The window must still belong to the same PID now that the pidfd pins the process.
-    let windows = backend.list_windows()?;
-    let current = windows
-        .iter()
-        .find(|w| w.id == window.id)
+    let current = backend
+        .window(&window.id)?
         .ok_or_else(|| Error::Target(format!("window {} no longer exists", window.id)))?;
     if current.pid != Some(pid) {
         return Err(Error::Target(format!(
@@ -142,14 +152,19 @@ fn process_action(
             window.id
         )));
     }
-    let shared_with: Vec<WindowInfo> = windows
-        .iter()
-        .filter(|w| w.pid == Some(pid) && w.id != window.id)
-        .cloned()
-        .collect();
+    // Best effort: only backends that can list windows can warn about shared processes.
+    let shared_with: Vec<WindowInfo> = if backend.capabilities().list_windows.is_usable() {
+        backend
+            .list_windows()?
+            .into_iter()
+            .filter(|w| w.pid == Some(pid) && w.id != window.id)
+            .collect()
+    } else {
+        Vec::new()
+    };
 
     let mut report = ActionReport {
-        window: current.clone(),
+        window: current,
         action,
         process: Some(info),
         signals_sent: Vec::new(),

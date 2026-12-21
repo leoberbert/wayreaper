@@ -5,8 +5,8 @@ Legend: **Real** = exercised on a real compositor. **Simulated** = tested only a
 | Compositor | List | Focused | Pick (click) | Graceful close | Terminate / kill | Inspect | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Niri 26.04 | Real | Real | Real | Real | Real | Real | see below |
-| KDE Plasma | - | - | - | - | - | - | not evaluated |
-| GNOME | - | - | - | - | - | - | not evaluated |
+| KDE Plasma 6.7.4 | Not implemented | Not implemented | Real | Not implemented | Real (process-level) | Real | see below |
+| GNOME Shell 50.1 (extension) | Real | Real | Real | Real | Real | Real | see [GNOME.md](GNOME.md) |
 | Hyprland | - | - | - | - | - | - | not evaluated |
 | Sway | - | - | - | - | - | - | not evaluated |
 | COSMIC | - | - | - | - | - | - | not evaluated |
@@ -22,6 +22,29 @@ Validated on Niri 26.04 (8ed0da4), CachyOS, 2026-12-21:
 - `--focused` with `--dry-run`, `--timeout 3`, `--graceful` and `--force` on a disposable Alacritty window. Each behaved as documented; the window disappeared and nothing else was touched.
 
 - Click-to-pick (`wayreaper --dry-run`) returned the clicked window (virt-manager); Esc returned "selection cancelled" with exit code 6 and nothing sent.
+
+## GNOME
+
+Tested on Ubuntu 26.04, GNOME Shell 50.1, in a VM, 2026-12-21. Because a new extension is only loaded at login on Wayland, the first runs used a **headless GNOME Shell with its own D-Bus session** (`gnome-shell --headless --wayland`), with the extension enabled and a Ptyxis window as the target. `scripts/smoke.sh` passed 8/8 there (doctor, `--focused` dry-run, graceful close, SIGTERM with `--timeout`, `--force`, `--list --json`).
+
+Then validated by hand in the real logged-in session: click-to-pick, the crosshair cursor, the red outline on the hovered window, and Esc cancelling. `--disconnect` (`Meta.Window.kill()`) passed the smoke test headless only. Native `Introspect.GetWindows` is access-denied and `Eval` is disabled, hence the extension. See [GNOME.md](GNOME.md).
+
+## KDE Plasma
+
+Validated on KWin 6.7.4 (BigLinux live, Wayland) in a VM, 2026-12-21:
+
+- `--doctor` detects `kde` and reports the KWin PID (from the D-Bus connection owner).
+- `--inspect` on a clicked Konsole window: PID, executable, owner, size and position.
+- Click + `--timeout 5` (SIGTERM, exit confirmed), click + `--force` (SIGKILL), Esc cancel (exit 6).
+- `--list`/`--focused` exit 4 with an explicit message.
+
+KDE specifics:
+
+- Interface: `org.kde.KWin` at `/KWin`. `queryWindowInfo` is a native interactive pick returning PID, UUID, class, caption and geometry; Esc raises `org.kde.KWin.Error.UserCancel`. `getWindowInfo(uuid)` re-checks a window and returns an empty map for an unknown UUID.
+- `killWindow` also exists (KWin's own interactive xkill) but is not used: wayreaper keeps the pidfd and safety path common to all backends.
+- No D-Bus method lists windows, reports the focused one or closes one by id. These need a KWin script (not implemented), so they are `not implemented`, not `not supported`.
+- Focus state is not reported (`null`).
+- Unconfirmed: whether `queryWindowInfo` PIDs are compositor-verified for XWayland windows. [INFERENCE]
 
 Niri specifics:
 

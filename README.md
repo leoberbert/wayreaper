@@ -33,7 +33,7 @@ Result:         SIGTERM sent; process exited
 ```
 
 > [!NOTE]
-> **v0.1.0 in development.** The **Niri** backend is implemented and validated on a real session. Other compositors are detected by `--doctor` but not implemented yet. See [compatibility](docs/COMPATIBILITY.md).
+> **v0.1.0 in development.** **Niri** (full), **KDE Plasma** (click-to-pick, inspect, terminate, kill) and **GNOME** (needs a small [Shell extension](docs/GNOME.md)) are implemented. Other compositors are detected by `--doctor` but not implemented yet. See [compatibility](docs/COMPATIBILITY.md).
 
 ## Highlights
 
@@ -52,6 +52,7 @@ Result:         SIGTERM sent; process exited
 wayreaper                          # click a window -> SIGTERM its process
 wayreaper --graceful               # click a window -> ask the compositor to close it
 wayreaper --force                  # click a window -> SIGKILL its process
+wayreaper --disconnect             # click a window -> compositor drops its client, like xkill (GNOME)
 wayreaper --timeout 3 --escalate   # SIGTERM, wait 3s, SIGKILL only if still running
 wayreaper --focused                # act on the focused window instead of clicking
 wayreaper --dry-run                # select and validate, send nothing
@@ -76,6 +77,7 @@ binds {
 | `--graceful` | The compositor is asked to close the window. The app may prompt to save or refuse. | The app still responds |
 | *(default)* | `SIGTERM` to the owning process | The app is stuck |
 | `--force` | `SIGKILL` to the owning process | Nothing else works |
+| `--disconnect` | The compositor itself drops the window's client (GNOME only for now). No PID is involved | XWayland or sandboxed apps whose PID is unreliable |
 
 > [!WARNING]
 > Process-level actions end **all** windows of that process and lose unsaved data. WayReaper warns when it sees other windows sharing the process.
@@ -102,7 +104,9 @@ binds {
 | Compositor | Status |
 | --- | --- |
 | **Niri** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on 26.04) |
-| Hyprland · KDE Plasma · Sway · GNOME · COSMIC · X11/XWayland | 🚧 planned, not implemented |
+| **KDE Plasma** | ✅ click-to-pick · inspect · terminate/kill (validated on 6.7.4) · ⏳ list, focused and graceful close need a KWin script |
+| **GNOME** (via [extension](docs/GNOME.md)) | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on Shell 50.1, including crosshair and red outline) |
+| Hyprland · Sway · COSMIC · X11/XWayland | 🚧 planned, not implemented |
 
 No universal support is claimed. Evidence per feature: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
@@ -127,10 +131,11 @@ A recycled PID can never be hit, because the signal goes through the pidfd. Full
 ```bash
 git clone https://github.com/leoberbert/wayreaper
 cd wayreaper
-cargo install --path .
+cargo build --release
+install -Dm755 target/release/wayreaper ~/.local/bin/wayreaper
 ```
 
-Needs Linux and a recent stable Rust toolchain. AUR, COPR and DEB/RPM packages are planned, not available yet.
+Needs Linux and a recent stable Rust toolchain. Step by step, with `PATH` setup for bash/zsh/fish, `/usr/local/bin`, key bindings and uninstall: **[docs/INSTALL.md](docs/INSTALL.md)**. AUR, COPR and DEB/RPM packages are planned, not available yet.
 
 ## Development
 
@@ -140,7 +145,7 @@ cargo clippy --all-targets --all-features -- -D warnings
 cargo test --all-features
 ```
 
-Tests only ever signal disposable child processes. Read [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md) and the [roadmap](docs/ROADMAP.md) before contributing; adding a compositor backend is the most valuable contribution.
+Tests only ever signal disposable child processes. `scripts/smoke.sh` exercises a binary against the live session using disposable windows. Read [AGENTS.md](AGENTS.md), [architecture](docs/ARCHITECTURE.md) and the [roadmap](docs/ROADMAP.md) before contributing; adding a compositor backend is the most valuable contribution.
 
 ---
 

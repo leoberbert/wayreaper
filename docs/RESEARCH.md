@@ -16,6 +16,19 @@ Only what was verified is stated as fact.
 
 Decision: Niri is the first backend because it gives native interactive selection, PIDs and targeted close with no privileges, which is the closest-to-xkill experience with the least risk.
 
+## KDE/KWin (verified in a VM, KWin 6.7.4)
+
+`org.kde.KWin /KWin` exposes `queryWindowInfo` (interactive pick), `getWindowInfo(uuid)`, `killWindow` (interactive), `activeOutputName`, `supportInformation`. `org.kde.kwin.Scripting` can load scripts, which is the route for listing and closing. See [COMPATIBILITY.md](COMPATIBILITY.md).
+
+## GNOME Shell 50.1 (verified in a VM)
+
+`org.gnome.Shell.Introspect.GetWindows` returns `AccessDenied`; `org.gnome.Shell.Eval` returns `(false, '')`; no public pick or close-by-id API was found. A Shell extension is the only route found, so wayreaper ships one (see [GNOME.md](GNOME.md)). Not examined in depth: the `org.gnome.Mutter.*` services and the screencast portal. [INFERENCE: they do not give PIDs.]
+
+## Prior art (reviewed 2026-12-21)
+
+- **[waykill](https://github.com/mikahama/waykill)** (MIT): force-closes the *focused* window on GNOME, Sway, Hyprland and KDE. GNOME goes through a Shell extension exposing the active PID. Its safety check is a list of process names, which wayreaper deliberately does not rely on. Ideas worth keeping: desktop notifications for runs without a terminal; falling back to the app's PIDs when a window has none.
+- **[gnome-shell-point-click-kill](https://github.com/blurayne/gnome-shell-point-click-kill)** (no license file, so no code was used): pick mode with crosshair and highlight, plus `Meta.Window.kill()`. That API is what wayreaper's `--disconnect` uses. It also documents that new extensions are only picked up at login on Wayland, and that extensions.gnome.org rejects AI-generated code.
+
 ## Not yet researched
 
-KDE/KWin, GNOME/Mutter, Hyprland, Sway, COSMIC, X11/XWayland, `ext-foreign-toplevel-list-v1`, `wlr-foreign-toplevel-management`, XDG portals. The relevant questions for each: can the compositor drive an interactive pick, does it expose PIDs, and is there a targeted close. These are tracked in [ROADMAP.md](ROADMAP.md); nothing is assumed in the meantime.
+Hyprland, Sway, COSMIC, X11/XWayland, `ext-foreign-toplevel-list-v1`, `wlr-foreign-toplevel-management`, XDG portals. The relevant questions for each: can the compositor drive an interactive pick, does it expose PIDs, and is there a targeted close. These are tracked in [ROADMAP.md](ROADMAP.md); nothing is assumed in the meantime.

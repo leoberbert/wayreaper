@@ -27,6 +27,10 @@ pub trait WindowBackend {
     /// Ask the compositor to close the window (the application may still refuse or prompt).
     fn close_window(&self, window: &WindowInfo) -> Result<()>;
 
+    /// Disconnect the window's client the way `xkill` does, using the compositor's own
+    /// mechanism. Only backends declaring `disconnect_client` support implement it.
+    fn disconnect_client(&self, window: &WindowInfo) -> Result<()>;
+
     /// Current state of a window, `None` if it no longer exists.
     fn window(&self, id: &WindowId) -> Result<Option<WindowInfo>> {
         Ok(self.list_windows()?.into_iter().find(|w| &w.id == id))

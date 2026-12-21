@@ -8,7 +8,8 @@ use serde::{Serialize, Serializer};
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct WindowId {
     pub backend: &'static str,
-    pub raw: u64,
+    /// Backend-specific identifier (a number on Niri, a UUID on KDE).
+    pub raw: String,
 }
 
 impl fmt::Display for WindowId {
@@ -29,6 +30,21 @@ pub struct Size {
     pub height: u32,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub struct Position {
+    pub x: i32,
+    pub y: i32,
+}
+
+/// How the window's client talks to the compositor.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ClientKind {
+    Wayland,
+    /// XWayland: the PID may be claimed by the X client rather than verified.
+    X11,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct WindowInfo {
     pub id: WindowId,
@@ -41,8 +57,11 @@ pub struct WindowInfo {
     pub workspace: Option<String>,
     pub monitor: Option<String>,
     pub size: Option<Size>,
-    pub focused: bool,
+    pub position: Option<Position>,
+    /// `None` when the backend cannot tell.
+    pub focused: Option<bool>,
     pub floating: Option<bool>,
+    pub client: Option<ClientKind>,
 }
 
 impl WindowInfo {

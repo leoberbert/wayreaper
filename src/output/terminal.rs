@@ -6,7 +6,7 @@ use std::io::IsTerminal;
 use crate::core::action::{Action, ActionReport, Outcome};
 use crate::core::capabilities::Support;
 use crate::core::inspect::InspectReport;
-use crate::core::window::WindowInfo;
+use crate::core::window::{ClientKind, WindowInfo};
 use crate::diagnostics::doctor::{CandidateStatus, DoctorReport};
 
 #[derive(Debug, Clone, Copy)]
@@ -80,7 +80,7 @@ pub fn render_windows(windows: &[WindowInfo], style: Style) -> String {
     let _ = writeln!(out, "{}", style.dim(&header));
     for w in windows {
         let pid = w.pid.map_or("-".to_string(), |p| p.to_string());
-        let mark = if w.focused { "*" } else { " " };
+        let mark = if w.focused == Some(true) { "*" } else { " " };
         let _ = writeln!(
             out,
             "{mark} {:<id_w$}  {pid:<7}  {:<app_w$}  {}",
@@ -100,6 +100,14 @@ pub fn render_inspect(report: &InspectReport, style: Style) -> String {
     kv(&mut out, "App ID", &opt(&w.app_id));
     kv(&mut out, "Window ID", &w.id.to_string());
     kv(&mut out, "Backend", w.backend);
+    kv(
+        &mut out,
+        "Client",
+        w.client.map_or("-", |c| match c {
+            ClientKind::Wayland => "wayland",
+            ClientKind::X11 => "x11 (xwayland)",
+        }),
+    );
     kv(
         &mut out,
         "PID",
@@ -125,7 +133,17 @@ pub fn render_inspect(report: &InspectReport, style: Style) -> String {
         &w.size
             .map_or("-".into(), |s| format!("{}x{}", s.width, s.height)),
     );
-    kv(&mut out, "Focused", if w.focused { "yes" } else { "no" });
+    kv(
+        &mut out,
+        "Position",
+        &w.position
+            .map_or("-".into(), |p| format!("{},{}", p.x, p.y)),
+    );
+    kv(
+        &mut out,
+        "Focused",
+        w.focused.map_or("-", |f| if f { "yes" } else { "no" }),
+    );
     kv(
         &mut out,
         "Floating",
@@ -146,6 +164,7 @@ pub fn render_report(report: &ActionReport, style: Style) -> String {
     }
     let action = match report.action {
         Action::Graceful => "close request",
+        Action::Disconnect => "disconnect client",
         Action::Terminate => "terminate (SIGTERM)",
         Action::Force => "force kill (SIGKILL)",
     };
@@ -155,6 +174,9 @@ pub fn render_report(report: &ActionReport, style: Style) -> String {
         (Outcome::DryRun, _) => style.yellow("dry run, nothing was sent"),
         (Outcome::Requested, Action::Graceful) => {
             "close requested; the application may still prompt or refuse".to_string()
+        }
+        (Outcome::Requested, Action::Disconnect) => {
+            "client disconnect requested; process exit not confirmed".to_string()
         }
         (Outcome::Requested, _) => format!(
             "{} sent; exit not confirmed",
@@ -301,7 +323,7 @@ mod tests {
         WindowInfo {
             id: WindowId {
                 backend: "niri",
-                raw: 7,
+                raw: "7".into(),
             },
             backend: "niri",
             app_id: Some("firefox".into()),
@@ -310,8 +332,10 @@ mod tests {
             workspace: None,
             monitor: None,
             size: None,
-            focused: true,
+            position: None,
+            focused: Some(true),
             floating: None,
+            client: None,
         }
     }
 

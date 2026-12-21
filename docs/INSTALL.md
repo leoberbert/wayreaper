@@ -1,0 +1,138 @@
+# Installing WayReaper
+
+WayReaper is one self-contained binary named `wayreaper`. Installing it means building it and putting that file in a directory listed in your `PATH`. There are no packages yet.
+
+## 1. Requirements
+
+- Linux with a Wayland session. Backends exist for **Niri**, **KDE Plasma** and **GNOME** (GNOME needs a small Shell extension, see [GNOME.md](GNOME.md)); see [COMPATIBILITY.md](COMPATIBILITY.md).
+- Rust (stable) and Git.
+
+Install Rust with your distribution or with rustup:
+
+```bash
+# Arch / Manjaro / BigLinux
+sudo pacman -S --needed rust git
+# Fedora
+sudo dnf install rust cargo git
+# Debian / Ubuntu
+sudo apt install cargo git
+# any distro, official installer
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+## 2. Build
+
+```bash
+git clone https://github.com/leoberbert/wayreaper
+cd wayreaper
+cargo build --release
+```
+
+The binary is `target/release/wayreaper`. Try it before installing:
+
+```bash
+./target/release/wayreaper --doctor
+```
+
+It should print `backend operational`. If it does not, read the BACKENDS section of the output.
+
+## 3. Put it in your PATH
+
+Pick **one** option.
+
+### Option A: your user only (recommended, no sudo)
+
+```bash
+install -Dm755 target/release/wayreaper ~/.local/bin/wayreaper
+```
+
+`~/.local/bin` must be in your `PATH`. Check:
+
+```bash
+echo "$PATH" | tr ':' '\n' | grep -x "$HOME/.local/bin"
+```
+
+If nothing is printed, add it and open a new terminal:
+
+```bash
+# bash
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+# zsh
+echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
+# fish
+fish_add_path ~/.local/bin
+```
+
+### Option B: all users, `/usr/local/bin`
+
+```bash
+sudo install -Dm755 target/release/wayreaper /usr/local/bin/wayreaper
+```
+
+`/usr/local/bin` is in the default `PATH` on practically every distribution. This is the right place for software you built yourself.
+
+### Option C: with Cargo
+
+```bash
+cargo install --path .
+```
+
+This installs to `~/.cargo/bin`, which must be in your `PATH` (rustup adds it for you).
+
+### Not `/usr/bin`
+
+`/usr/bin` belongs to your package manager. Files copied there are not tracked and can be overwritten or left behind by updates. Use A or B. If you still want it, `sudo install -Dm755 target/release/wayreaper /usr/bin/wayreaper` works, but you must remove it by hand.
+
+## 4. Verify
+
+```bash
+command -v wayreaper        # shows where it was found
+wayreaper --version
+wayreaper --doctor
+wayreaper --dry-run         # click a window: nothing is sent
+```
+
+Then try it for real on a disposable window, such as a new terminal:
+
+```bash
+wayreaper --timeout 3       # click it: SIGTERM, waits up to 3 s for the exit
+```
+
+## 5. Bind it to a key
+
+Binding is done in your compositor.
+
+**Niri** (`~/.config/niri/config.kdl`):
+
+```kdl
+binds {
+    Mod+Shift+K { spawn "wayreaper"; }
+}
+```
+
+**KDE Plasma**: System Settings, Keyboard, Shortcuts, Add New, Command or Script, enter `wayreaper`, then assign a key. Plasma may start commands without your shell `PATH`; if so, use the full path (`/home/you/.local/bin/wayreaper`).
+
+Compositors without a backend cannot be used yet.
+
+## 6. Update and uninstall
+
+```bash
+git pull && cargo build --release
+install -Dm755 target/release/wayreaper ~/.local/bin/wayreaper   # or the path you chose
+```
+
+```bash
+rm ~/.local/bin/wayreaper          # option A
+sudo rm /usr/local/bin/wayreaper   # option B
+cargo uninstall wayreaper          # option C
+```
+
+## Troubleshooting
+
+| Symptom | Cause and fix |
+| --- | --- |
+| `command not found` | The directory is not in `PATH`. See option A and open a new terminal. |
+| `no usable compositor backend` | Run `wayreaper --doctor`. Your compositor may not be implemented yet. |
+| `Connection refused` / D-Bus error on KDE | You are not inside the graphical session (for example over SSH). Export `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP=KDE`. |
+| `selection cancelled` immediately | The compositor cancelled the pick. Click inside the session once and retry. |
+| Exit code 5 | A safety check refused the target (compositor, its ancestors, another user's process). |

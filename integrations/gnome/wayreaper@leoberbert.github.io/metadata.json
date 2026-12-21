@@ -1,0 +1,7 @@
+{
+  "uuid": "wayreaper@leoberbert.github.io",
+  "name": "WayReaper Bridge",
+  "description": "Exposes window listing, interactive picking and closing to the wayreaper CLI over D-Bus (org.wayreaper.Shell1). Does nothing else.",
+  "shell-version": ["50"],
+  "url": "https://github.com/leoberbert/wayreaper"
+}

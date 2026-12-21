@@ -28,6 +28,10 @@ cargo build --release
 - Destructive tests act only on child processes spawned by the test. Never touch user applications.
 - Compositor IPC is tested with fake sockets; real-compositor validation is tracked in `docs/COMPATIBILITY.md` and must be marked as such.
 
+## Smoke test
+
+`scripts/smoke.sh [binary]` runs against the live session with disposable windows (`SMOKE_INTERACTIVE=1` for click/Esc steps). Run it on each real compositor before updating `docs/COMPATIBILITY.md`. Over SSH, export `DBUS_SESSION_BUS_ADDRESS`, `XDG_RUNTIME_DIR`, `WAYLAND_DISPLAY` and `XDG_CURRENT_DESKTOP` first.
+
 ## Docs
 
 User-visible behaviour changes update `README.md`, `CHANGELOG.md` and `docs/COMPATIBILITY.md`. English only.

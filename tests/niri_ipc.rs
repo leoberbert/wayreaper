@@ -70,7 +70,7 @@ fn lists_windows_with_workspace_and_monitor() {
     assert_eq!(w.workspace.as_deref(), Some("2"));
     assert_eq!(w.monitor.as_deref(), Some("DP-1"));
     assert_eq!((w.size.unwrap().width, w.size.unwrap().height), (986, 1009));
-    assert!(w.focused);
+    assert_eq!(w.focused, Some(true));
 }
 
 #[test]

@@ -13,14 +13,15 @@ use wayreaper::error::{Error, Result};
 
 struct Mock {
     windows: RefCell<Vec<WindowInfo>>,
-    closed: RefCell<Vec<u64>>,
+    closed: RefCell<Vec<String>>,
+    disconnected: RefCell<Vec<String>>,
 }
 
 fn win(raw: u64, pid: Option<u32>) -> WindowInfo {
     WindowInfo {
         id: WindowId {
             backend: "mock",
-            raw,
+            raw: raw.to_string(),
         },
         backend: "mock",
         app_id: Some("mock-app".into()),
@@ -29,8 +30,10 @@ fn win(raw: u64, pid: Option<u32>) -> WindowInfo {
         workspace: None,
         monitor: None,
         size: None,
-        focused: false,
+        position: None,
+        focused: Some(false),
         floating: None,
+        client: None,
     }
 }
 
@@ -39,6 +42,7 @@ impl Mock {
         Self {
             windows: RefCell::new(windows),
             closed: RefCell::default(),
+            disconnected: RefCell::default(),
         }
     }
 }
@@ -56,7 +60,7 @@ impl WindowBackend for Mock {
             process_id: s,
             geometry: s,
             graceful_close: s,
-            disconnect_client: Support::NotSupportedByCompositor,
+            disconnect_client: s,
             visual_highlight: s,
             custom_cursor: s,
             cancel: s,
@@ -78,8 +82,12 @@ impl WindowBackend for Mock {
     fn pick_window(&self) -> Result<Option<WindowInfo>> {
         Ok(None)
     }
+    fn disconnect_client(&self, window: &WindowInfo) -> Result<()> {
+        self.disconnected.borrow_mut().push(window.id.raw.clone());
+        Ok(())
+    }
     fn close_window(&self, window: &WindowInfo) -> Result<()> {
-        self.closed.borrow_mut().push(window.id.raw);
+        self.closed.borrow_mut().push(window.id.raw.clone());
         Ok(())
     }
 }
@@ -232,7 +240,7 @@ fn graceful_only_asks_the_compositor() {
     .unwrap();
     assert_eq!(r.outcome, Outcome::Requested);
     assert!(r.signals_sent.is_empty());
-    assert_eq!(*backend.closed.borrow(), vec![7]);
+    assert_eq!(*backend.closed.borrow(), vec!["7".to_string()]);
     std::thread::sleep(Duration::from_millis(100));
     assert!(
         alive(&mut child),
@@ -240,6 +248,82 @@ fn graceful_only_asks_the_compositor() {
     );
     child.kill().unwrap();
     child.wait().unwrap();
+}
+
+#[test]
+fn disconnect_goes_through_the_compositor_and_never_signals() {
+    let mut child = spawn("exec sleep 60");
+    let w = win(9, Some(child.id()));
+    let backend = Mock::new(vec![w.clone()]);
+    let r = execute(
+        &backend,
+        &w,
+        Action::Disconnect,
+        ActionOptions::default(),
+        &security(),
+    )
+    .unwrap();
+    assert_eq!(r.outcome, Outcome::Requested);
+    assert!(r.signals_sent.is_empty());
+    assert_eq!(*backend.disconnected.borrow(), vec!["9".to_string()]);
+    assert!(backend.closed.borrow().is_empty());
+    std::thread::sleep(Duration::from_millis(100));
+    assert!(alive(&mut child), "disconnect must not signal the process");
+    child.kill().unwrap();
+    child.wait().unwrap();
+}
+
+#[test]
+fn disconnect_is_refused_when_the_backend_cannot_do_it() {
+    struct NoDisconnect(Mock);
+    impl WindowBackend for NoDisconnect {
+        fn name(&self) -> &'static str {
+            "nodisc"
+        }
+        fn capabilities(&self) -> BackendCapabilities {
+            BackendCapabilities {
+                disconnect_client: Support::NotSupportedByCompositor,
+                ..self.0.capabilities()
+            }
+        }
+        fn compositor_version(&self) -> Option<String> {
+            None
+        }
+        fn compositor_pid(&self) -> Result<Option<u32>> {
+            Ok(None)
+        }
+        fn list_windows(&self) -> Result<Vec<WindowInfo>> {
+            self.0.list_windows()
+        }
+        fn focused_window(&self) -> Result<Option<WindowInfo>> {
+            Ok(None)
+        }
+        fn pick_window(&self) -> Result<Option<WindowInfo>> {
+            Ok(None)
+        }
+        fn close_window(&self, w: &WindowInfo) -> Result<()> {
+            self.0.close_window(w)
+        }
+        fn disconnect_client(&self, w: &WindowInfo) -> Result<()> {
+            self.0.disconnect_client(w)
+        }
+    }
+    let w = win(1, None);
+    let backend = NoDisconnect(Mock::new(vec![w.clone()]));
+    let err = execute(
+        &backend,
+        &w,
+        Action::Disconnect,
+        ActionOptions::default(),
+        &security(),
+    )
+    .unwrap_err();
+    assert!(matches!(err, Error::Unsupported(_)));
+    assert!(
+        backend.0.disconnected.borrow().is_empty(),
+        "no fallback to another action"
+    );
+    assert!(backend.0.closed.borrow().is_empty());
 }
 
 #[test]
@@ -328,7 +412,7 @@ fn other_windows_of_the_same_process_are_reported() {
     };
     let r = execute(&backend, &a, Action::Terminate, opts, &security()).unwrap();
     assert_eq!(r.shared_with.len(), 1);
-    assert_eq!(r.shared_with[0].id.raw, 2);
+    assert_eq!(r.shared_with[0].id.raw, "2");
     child.kill().unwrap();
     child.wait().unwrap();
 }

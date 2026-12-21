@@ -14,9 +14,11 @@
 
 ## Next
 
-1. Research and implement a second compositor, chosen by the same criterion as Niri: native pick, PID, targeted close (candidates: Hyprland, KDE Plasma, Sway, GNOME, COSMIC).
-2. Visual feedback where a compositor allows it (highlight, cursor).
-3. X11/XWayland backend.
-4. Extended inspector (CPU, memory, process tree).
-5. Packaging: AUR, COPR, DEB/RPM, GitHub release binaries (x86_64, ARM64).
-6. Optional GUI (Iced) only after the core is solid.
+1. KDE: list, focused and graceful close through a KWin script.
+2. GNOME: check other Shell versions; validate `--disconnect` by hand and with XWayland windows.
+3. Contract test shared by every backend, then Sway (i3-compatible IPC; no native interactive pick expected). Not started; no Sway available yet.
+4. More compositors, chosen by the same criterion as Niri: native pick, PID, targeted close (Hyprland, COSMIC).
+5. X11/XWayland backend.
+6. Extended inspector (CPU, memory, process tree).
+7. Packaging: AUR, COPR, DEB/RPM, GitHub release binaries (x86_64, ARM64).
+8. Optional GUI (Iced) only after the core is solid.
