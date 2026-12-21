@@ -33,7 +33,7 @@ Result:         SIGTERM sent; process exited
 ```
 
 > [!NOTE]
-> **v0.1.0 in development.** **Niri** (full), **KDE Plasma**, **Hyprland** and **GNOME** (needs a small [Shell extension](docs/GNOME.md)) are implemented. Other compositors are detected by `--doctor` but not implemented yet. See [compatibility](docs/COMPATIBILITY.md).
+> **v0.1.0 in development.** **Niri** (full), **KDE Plasma**, **Hyprland**, **Sway** and **GNOME** (needs a small [Shell extension](docs/GNOME.md)) are implemented. Other compositors are detected by `--doctor` but not implemented yet. See [compatibility](docs/COMPATIBILITY.md).
 
 ## Highlights
 
@@ -107,7 +107,8 @@ binds {
 | **KDE Plasma** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on 6.7.4) |
 | **GNOME** (via [extension](docs/GNOME.md)) | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on Shell 50.1, including crosshair and red outline) |
 | **Hyprland** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · disconnect · inspect (validated on 0.56.2; click drawn by wayreaper with layer-shell) |
-| Sway · COSMIC · X11/XWayland | 🚧 planned, not implemented |
+| **Sway** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on a swayfx 0.6 build of sway 1.12; no `--disconnect`) |
+| COSMIC · X11/XWayland | 🚧 planned, not implemented |
 
 No universal support is claimed. Evidence per feature: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 

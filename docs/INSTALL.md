@@ -120,6 +120,8 @@ hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("wayreaper"))
 
 On older, `hyprland.conf` based versions: `bind = SUPER SHIFT, K, exec, wayreaper`. Both forms come from Hyprland's documentation and were not exercised here.
 
+**Sway** (`~/.config/sway/config`): `bindsym $mod+Shift+k exec wayreaper`. Reload with `swaymsg reload`. This is Sway's standard syntax; it was not exercised here.
+
 Compositors without a backend cannot be used yet.
 
 ## 6. Update and uninstall

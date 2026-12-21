@@ -33,6 +33,10 @@ Decision: Niri is the first backend because it gives native interactive selectio
 
 `hyprctl` is a thin client of `.socket.sock`. `hyprctl kill` is an interactive kill-mode, so there is no pick-only request. Since 0.55 the config and dispatchers are Lua (`hl.dispatch`, `hl.dsp.window.close/kill/signal`); `dispatch <lua expression>` over the socket evaluates them. Source for the new API: the Hyprland wiki (dispatchers, hyprctl) and the migration reference in `dabstractor/hyprland-lua-migration`.
 
+## Sway (swayfx 0.6 / sway 1.12, verified in a VM)
+
+`get_tree` gives id, `pid`, `app_id` (null for XWayland, whose `window_properties.class` is used), `rect`, `visible`, per-container `focus` order; scratchpad windows sit under the `__i3` pseudo output. `RUN_COMMAND "[con_id=N] kill"` closes a window and reports `success` per command. Nothing picks a window with the mouse.
+
 ## Not yet researched
 
-Sway, COSMIC, X11/XWayland, `ext-foreign-toplevel-list-v1`, `wlr-foreign-toplevel-management`, XDG portals. The relevant questions for each: can the compositor drive an interactive pick, does it expose PIDs, and is there a targeted close. These are tracked in [ROADMAP.md](ROADMAP.md); nothing is assumed in the meantime.
+COSMIC, X11/XWayland, `ext-foreign-toplevel-list-v1`, `wlr-foreign-toplevel-management`, XDG portals. The relevant questions for each: can the compositor drive an interactive pick, does it expose PIDs, and is there a targeted close. These are tracked in [ROADMAP.md](ROADMAP.md); nothing is assumed in the meantime.

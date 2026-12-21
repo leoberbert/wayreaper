@@ -5,6 +5,7 @@ pub mod gnome;
 pub mod hyprland;
 pub mod kde;
 pub mod niri;
+pub mod sway;
 
 use clap::ValueEnum;
 use serde::Serialize;
@@ -40,7 +41,11 @@ impl BackendKind {
     pub fn is_implemented(self) -> bool {
         matches!(
             self,
-            BackendKind::Niri | BackendKind::Kde | BackendKind::Gnome | BackendKind::Hyprland
+            BackendKind::Niri
+                | BackendKind::Kde
+                | BackendKind::Gnome
+                | BackendKind::Hyprland
+                | BackendKind::Sway
         )
     }
 }

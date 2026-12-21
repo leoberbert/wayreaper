@@ -8,6 +8,7 @@ use crate::backends::gnome::GnomeBackend;
 use crate::backends::hyprland::HyprlandBackend;
 use crate::backends::kde::KdeBackend;
 use crate::backends::niri::NiriBackend;
+use crate::backends::sway::SwayBackend;
 use crate::backends::{BackendKind, WindowBackend};
 use crate::error::{Error, Result};
 
@@ -33,6 +34,12 @@ pub fn connect_kind(kind: BackendKind, env: &Environment) -> Result<Box<dyn Wind
             Ok(Box::new(HyprlandBackend::connect(
                 HyprlandBackend::socket_path(dir, signature),
             )?))
+        }
+        BackendKind::Sway => {
+            let socket = env.sway_socket.clone().ok_or_else(|| {
+                Error::BackendUnavailable("SWAYSOCK is not set; is sway running?".into())
+            })?;
+            Ok(Box::new(SwayBackend::connect(socket)?))
         }
         other => Err(Error::BackendNotImplemented(other.as_str().into())),
     }

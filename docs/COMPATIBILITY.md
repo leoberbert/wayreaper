@@ -8,7 +8,7 @@ Legend: **Real** = exercised on a real compositor. **Simulated** = tested only a
 | KDE Plasma 6.7.4 | Real | Real | Real | Real | Real (process-level) | Real | see below |
 | GNOME Shell 50.1 (extension) | Real | Real | Real | Real | Real | Real | see [GNOME.md](GNOME.md) |
 | Hyprland 0.56.2 | Real | Real | Real (overlay) | Real | Real | Real | see below |
-| Sway | - | - | - | - | - | - | not evaluated |
+| Sway 1.12 (swayfx 0.6) | Real | Real | Real (overlay) | Real | Real (process-level) | Real | see below |
 | COSMIC | - | - | - | - | - | - | not evaluated |
 | X11 / XWayland | - | - | - | - | - | - | not evaluated |
 
@@ -44,6 +44,22 @@ Hyprland specifics:
 - `--disconnect` is `hl.dsp.window.kill`, which ends the window's process (0.55+). wayreaper runs its safety gate first, as for GNOME.
 - Highlight and crosshair cursor: confirmed by eye in the VM (red outline follows the hovered window, cursor becomes a crosshair, Esc cancels). The cursor needs `wp-cursor-shape`; without it the default cursor stays.
 - Addresses are checked against `0x<hex>` before being put into a dispatcher.
+
+## Sway
+
+Validated on swayfx 0.6 (based on sway 1.12.0, Garuda, VM), 2026-12-21:
+
+- `scripts/smoke.sh` passed 9/9 (doctor, `--focused` dry-run, graceful close, `--disconnect` refused with exit 4, SIGTERM with `--timeout`, `--force`, `--list --json`).
+- Click-to-pick through wayreaper's overlay returned the clicked window, including a floating one stacked over tiled ones, and warned that another two windows share the same process (`footclient` windows all belong to one foot server).
+
+Sway specifics:
+
+- IPC: `$SWAYSOCK`, the i3-ipc binary protocol (`GET_TREE`, `GET_OUTPUTS`, `GET_VERSION`, `RUN_COMMAND`). The PID is Sway's; windows without `app_id` are XWayland and their PID is claimed by the X client (shown as `Client: x11`).
+- No pick request exists, so the click uses the layer-shell overlay (see Hyprland). Stacking is inferred: floating before tiled, then by focus recency.
+- Close is `[con_id=N] kill` with N parsed as a number. Sway has no client disconnect, so `--disconnect` exits 4.
+- The scratchpad (`__i3_scratch`) windows are listed but never offered to the click picker (not visible).
+- `--version` shows what Sway calls its version (`0.6` for swayfx).
+- Confirmed by eye in the VM: the crosshair cursor, the red outline following the hovered window, and Esc cancelling. The cursor needs `wp-cursor-shape`; without it the default cursor stays.
 
 ## KDE Plasma
 
