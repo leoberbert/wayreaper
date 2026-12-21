@@ -78,3 +78,74 @@ fn app_id_falls_back_to_desktop_file() {
         Some("org.example.App")
     );
 }
+
+mod scripts {
+    use wayreaper::backends::kde::{close_script_body, parse_script_ok, parse_script_windows};
+    use wayreaper::error::Error;
+
+    const REPORT: &str = r#"{"windows":[{"id":"{4263fc3d-5792-4436-a52b-217edf0a9f96}","pid":9857,"app_id":"org.kde.konsole","desktop_file":"org.kde.konsole","title":"bash - Konsole","x":19,"y":59,"width":1242,"height":641,"focused":true,"workspace":1,"monitor":"Virtual-1"}]}"#;
+
+    #[test]
+    fn converts_a_scripted_window() {
+        let w = &parse_script_windows(REPORT).unwrap()[0];
+        assert_eq!(
+            w.id.to_string(),
+            "kde:{4263fc3d-5792-4436-a52b-217edf0a9f96}"
+        );
+        assert_eq!(w.pid, Some(9857));
+        assert_eq!(w.workspace.as_deref(), Some("1"));
+        assert_eq!(w.monitor.as_deref(), Some("Virtual-1"));
+        assert_eq!(w.focused, Some(true));
+        assert_eq!((w.size.unwrap().width, w.size.unwrap().height), (1242, 641));
+    }
+
+    #[test]
+    fn qml_undefined_strings_are_dropped() {
+        let json = REPORT.replace(
+            "\"org.kde.konsole\",\"desktop_file\"",
+            "\"undefined\",\"desktop_file\"",
+        );
+        let w = &parse_script_windows(&json).unwrap()[0];
+        assert_eq!(
+            w.app_id.as_deref(),
+            Some("org.kde.konsole"),
+            "falls back to the desktop file"
+        );
+    }
+
+    #[test]
+    fn empty_focus_is_an_empty_list_not_an_error() {
+        assert!(
+            parse_script_windows(r#"{"windows":[]}"#)
+                .unwrap()
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn script_failures_and_garbage_are_communication_errors() {
+        for bad in [r#"{"error":"ReferenceError: x"}"#, "nope", r#"{"ok":true}"#] {
+            assert!(
+                matches!(parse_script_windows(bad), Err(Error::Communication { .. })),
+                "{bad}"
+            );
+        }
+    }
+
+    #[test]
+    fn close_reports_whether_the_window_was_found() {
+        assert!(parse_script_ok(r#"{"ok":true}"#).unwrap());
+        assert!(!parse_script_ok(r#"{"ok":false}"#).unwrap());
+    }
+
+    #[test]
+    fn only_uuids_can_reach_the_script() {
+        assert!(close_script_body("{4263fc3d-5792-4436-a52b-217edf0a9f96}").is_ok());
+        for evil in ["", "\"; os.exit(); \"", "{a}\n", "x y", "a\\b"] {
+            assert!(
+                close_script_body(evil).is_err(),
+                "{evil:?} must be rejected"
+            );
+        }
+    }
+}

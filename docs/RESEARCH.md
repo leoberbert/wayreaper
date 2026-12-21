@@ -18,7 +18,7 @@ Decision: Niri is the first backend because it gives native interactive selectio
 
 ## KDE/KWin (verified in a VM, KWin 6.7.4)
 
-`org.kde.KWin /KWin` exposes `queryWindowInfo` (interactive pick), `getWindowInfo(uuid)`, `killWindow` (interactive), `activeOutputName`, `supportInformation`. `org.kde.kwin.Scripting` can load scripts, which is the route for listing and closing. See [COMPATIBILITY.md](COMPATIBILITY.md).
+`org.kde.KWin /KWin` exposes `queryWindowInfo` (interactive pick), `getWindowInfo(uuid)`, `killWindow` (interactive), `activeOutputName`, `supportInformation`. `org.kde.kwin.Scripting` loads scripts (`loadScript(path, name)`, then `/Scripting/Script<id>` `run`, then `unloadScript(name)`); inside a script `workspace.windowList()`, `workspace.activeWindow`, `window.closeWindow()` and `callDBus()` are what wayreaper uses to list, find the focused window and close. See [COMPATIBILITY.md](COMPATIBILITY.md).
 
 ## GNOME Shell 50.1 (verified in a VM)
 

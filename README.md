@@ -33,7 +33,7 @@ Result:         SIGTERM sent; process exited
 ```
 
 > [!NOTE]
-> **v0.1.0 in development.** **Niri** (full), **KDE Plasma** (click-to-pick, inspect, terminate, kill) and **GNOME** (needs a small [Shell extension](docs/GNOME.md)) are implemented. Other compositors are detected by `--doctor` but not implemented yet. See [compatibility](docs/COMPATIBILITY.md).
+> **v0.1.0 in development.** **Niri** (full), **KDE Plasma** and **GNOME** (needs a small [Shell extension](docs/GNOME.md)) are implemented. Other compositors are detected by `--doctor` but not implemented yet. See [compatibility](docs/COMPATIBILITY.md).
 
 ## Highlights
 
@@ -104,7 +104,7 @@ binds {
 | Compositor | Status |
 | --- | --- |
 | **Niri** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on 26.04) |
-| **KDE Plasma** | ✅ click-to-pick · inspect · terminate/kill (validated on 6.7.4) · ⏳ list, focused and graceful close need a KWin script |
+| **KDE Plasma** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on 6.7.4) |
 | **GNOME** (via [extension](docs/GNOME.md)) | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on Shell 50.1, including crosshair and red outline) |
 | Hyprland · Sway · COSMIC · X11/XWayland | 🚧 planned, not implemented |
 

@@ -5,7 +5,7 @@ Legend: **Real** = exercised on a real compositor. **Simulated** = tested only a
 | Compositor | List | Focused | Pick (click) | Graceful close | Terminate / kill | Inspect | Evidence |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | Niri 26.04 | Real | Real | Real | Real | Real | Real | see below |
-| KDE Plasma 6.7.4 | Not implemented | Not implemented | Real | Not implemented | Real (process-level) | Real | see below |
+| KDE Plasma 6.7.4 | Real | Real | Real | Real | Real (process-level) | Real | see below |
 | GNOME Shell 50.1 (extension) | Real | Real | Real | Real | Real | Real | see [GNOME.md](GNOME.md) |
 | Hyprland | - | - | - | - | - | - | not evaluated |
 | Sway | - | - | - | - | - | - | not evaluated |
@@ -36,14 +36,15 @@ Validated on KWin 6.7.4 (BigLinux live, Wayland) in a VM, 2026-12-21:
 - `--doctor` detects `kde` and reports the KWin PID (from the D-Bus connection owner).
 - `--inspect` on a clicked Konsole window: PID, executable, owner, size and position.
 - Click + `--timeout 5` (SIGTERM, exit confirmed), click + `--force` (SIGKILL), Esc cancel (exit 6).
-- `--list`/`--focused` exit 4 with an explicit message.
+- `--list`, `--focused` and `--graceful` through a short KWin script (below); `scripts/smoke.sh` passed 9/9 in the live session (doctor, `--focused` dry-run, graceful close, SIGTERM with `--timeout`, `--force`, `--list --json`, `--disconnect` refused with exit 4).
 
 KDE specifics:
 
 - Interface: `org.kde.KWin` at `/KWin`. `queryWindowInfo` is a native interactive pick returning PID, UUID, class, caption and geometry; Esc raises `org.kde.KWin.Error.UserCancel`. `getWindowInfo(uuid)` re-checks a window and returns an empty map for an unknown UUID.
 - `killWindow` also exists (KWin's own interactive xkill) but is not used: wayreaper keeps the pidfd and safety path common to all backends.
-- No D-Bus method lists windows, reports the focused one or closes one by id. These need a KWin script (not implemented), so they are `not implemented`, not `not supported`.
-- Focus state is not reported (`null`).
+- No D-Bus method lists windows, reports the focused one or closes one by id, so wayreaper runs a short KWin script for those. It is written to `$XDG_RUNTIME_DIR` (mode 0600), loaded through `org.kde.kwin.Scripting`, reports back by calling a temporary service owned by the wayreaper process, and is unloaded and deleted right after (5 s timeout). Nothing stays installed and no KWin setting changes. Window ids reach the script only if they are UUID characters.
+- Pick (`queryWindowInfo`) does not report focus; list and focused do.
+- `--disconnect` is not available (`killWindow` is interactive only).
 - Unconfirmed: whether `queryWindowInfo` PIDs are compositor-verified for XWayland windows. [INFERENCE]
 
 Niri specifics:

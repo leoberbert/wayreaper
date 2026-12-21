@@ -14,11 +14,10 @@
 
 ## Next
 
-1. KDE: list, focused and graceful close through a KWin script.
-2. GNOME: check other Shell versions.
-3. Contract test shared by every backend, then Sway (i3-compatible IPC; no native interactive pick expected). Not started; no Sway available yet.
-4. More compositors, chosen by the same criterion as Niri: native pick, PID, targeted close (Hyprland, COSMIC).
-5. X11/XWayland backend.
-6. Extended inspector (CPU, memory, process tree).
-7. Packaging: AUR, COPR, DEB/RPM, GitHub release binaries (x86_64, ARM64).
-8. Optional GUI (Iced) only after the core is solid.
+1. GNOME: check other Shell versions.
+2. Contract test shared by every backend, then Sway (i3-compatible IPC; no native interactive pick expected). Not started; no Sway available yet.
+3. More compositors, chosen by the same criterion as Niri: native pick, PID, targeted close (Hyprland, COSMIC).
+4. X11/XWayland backend.
+5. Extended inspector (CPU, memory, process tree).
+6. Packaging: AUR, COPR, DEB/RPM, GitHub release binaries (x86_64, ARM64).
+7. Optional GUI (Iced) only after the core is solid.
