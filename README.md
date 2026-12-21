@@ -52,7 +52,7 @@ Result:         SIGTERM sent; process exited
 wayreaper                          # click a window -> SIGTERM its process
 wayreaper --graceful               # click a window -> ask the compositor to close it
 wayreaper --force                  # click a window -> SIGKILL its process
-wayreaper --disconnect             # click a window -> compositor drops its client, like xkill (GNOME)
+wayreaper --disconnect             # click a window -> the compositor kills its client, like xkill (GNOME)
 wayreaper --timeout 3 --escalate   # SIGTERM, wait 3s, SIGKILL only if still running
 wayreaper --focused                # act on the focused window instead of clicking
 wayreaper --dry-run                # select and validate, send nothing
@@ -77,7 +77,7 @@ binds {
 | `--graceful` | The compositor is asked to close the window. The app may prompt to save or refuse. | The app still responds |
 | *(default)* | `SIGTERM` to the owning process | The app is stuck |
 | `--force` | `SIGKILL` to the owning process | Nothing else works |
-| `--disconnect` | The compositor itself drops the window's client (GNOME only for now). No PID is involved | XWayland or sandboxed apps whose PID is unreliable |
+| `--disconnect` | The compositor itself ends the window's client (GNOME only for now). WayReaper runs its safety checks first, then asks; it sends no signal itself | You want the compositor's own xkill |
 
 > [!WARNING]
 > Process-level actions end **all** windows of that process and lose unsaved data. WayReaper warns when it sees other windows sharing the process.

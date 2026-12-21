@@ -15,7 +15,7 @@
 ## Next
 
 1. KDE: list, focused and graceful close through a KWin script.
-2. GNOME: check other Shell versions; validate `--disconnect` by hand and with XWayland windows.
+2. GNOME: check other Shell versions.
 3. Contract test shared by every backend, then Sway (i3-compatible IPC; no native interactive pick expected). Not started; no Sway available yet.
 4. More compositors, chosen by the same criterion as Niri: native pick, PID, targeted close (Hyprland, COSMIC).
 5. X11/XWayland backend.

@@ -8,8 +8,8 @@
 //   path   /org/wayreaper/Shell
 //   iface  org.wayreaper.Shell1
 //
-// It never signals processes. Close() is a normal Meta.Window.delete() request; Kill()
-// is Meta.Window.kill(), the compositor's own xkill: it disconnects the window's client.
+// It never signals processes itself. Close() is a normal Meta.Window.delete() request;
+// Kill() is Meta.Window.kill(), the compositor's own xkill, which ends the window's client.
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';

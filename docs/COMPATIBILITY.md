@@ -27,7 +27,7 @@ Validated on Niri 26.04 (8ed0da4), CachyOS, 2026-12-21:
 
 Tested on Ubuntu 26.04, GNOME Shell 50.1, in a VM, 2026-12-21. Because a new extension is only loaded at login on Wayland, the first runs used a **headless GNOME Shell with its own D-Bus session** (`gnome-shell --headless --wayland`), with the extension enabled and a Ptyxis window as the target. `scripts/smoke.sh` passed 8/8 there (doctor, `--focused` dry-run, graceful close, SIGTERM with `--timeout`, `--force`, `--list --json`).
 
-Then validated by hand in the real logged-in session: click-to-pick, the crosshair cursor, the red outline on the hovered window, and Esc cancelling. `--disconnect` (`Meta.Window.kill()`) passed the smoke test headless only. Native `Introspect.GetWindows` is access-denied and `Eval` is disabled, hence the extension. See [GNOME.md](GNOME.md).
+Then validated by hand in the real logged-in session: click-to-pick, the crosshair cursor, the red outline on the hovered window, and Esc cancelling. `--disconnect` (`Meta.Window.kill()`) was validated by hand on a native Wayland window (Text Editor) and an XWayland window (xmessage): both processes were killed by the compositor. Native `Introspect.GetWindows` is access-denied and `Eval` is disabled, hence the extension. See [GNOME.md](GNOME.md).
 
 ## KDE Plasma
 

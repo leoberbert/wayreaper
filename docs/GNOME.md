@@ -9,9 +9,9 @@ The extension only does three things, on the session bus (`org.wayreaper.Shell`,
 | `ListWindows` / `GetWindow(id)` | Normal windows with PID, app id, title, geometry, focus, workspace, client type (`wayland` or `x11`) |
 | `Pick` | Crosshair cursor, red outline on the hovered window, left click selects, Esc or right click cancels, 120 s timeout |
 | `Close(id)` | A normal close request (`Meta.Window.delete`) |
-| `Kill(id)` | `Meta.Window.kill()`: the compositor disconnects the window's client, which is what `xkill` does. Used by `wayreaper --disconnect` |
+| `Kill(id)` | `Meta.Window.kill()`, the compositor's own xkill. Observed on Shell 50.1: the client process is SIGKILLed (for Wayland and XWayland windows). Used by `wayreaper --disconnect` |
 
-It never signals processes and has no network or file access. Source: [`integrations/gnome/wayreaper@leoberbert.github.io/`](../integrations/gnome/wayreaper@leoberbert.github.io/extension.js), about 250 lines.
+It sends no signals itself (`Kill` asks Mutter to do it) and has no network or file access. Source: [`integrations/gnome/wayreaper@leoberbert.github.io/`](../integrations/gnome/wayreaper@leoberbert.github.io/extension.js), about 250 lines.
 
 ## Install
 
@@ -34,7 +34,7 @@ To remove it: `gnome-extensions disable wayreaper@leoberbert.github.io` and dele
 ## Behaviour
 
 - `wayreaper`, `--force`, `--timeout`, `--graceful`, `--focused`, `--list`, `--inspect` all work.
-- `--graceful` asks the window to close through the extension. `--disconnect` uses `Meta.Window.kill()` and is the closest thing to `xkill`; it needs no PID, so it is the better choice for XWayland and sandboxed windows. `--force` and the default use WayReaper's normal pidfd path.
+- `--graceful` asks the window to close through the extension. `--disconnect` uses `Meta.Window.kill()`, the closest thing to `xkill`. Mutter, not WayReaper, picks the process to kill, so WayReaper first runs its safety gate on the PID it was given (same owner, not the compositor, and so on); if the compositor's idea of the PID differs, that check cannot see it. `--force` and the default use WayReaper's normal pidfd path.
 - **XWayland windows:** their PID is claimed by the X client (`_NET_WM_PID`), not verified by the compositor. `--inspect` shows `Client: x11 (xwayland)`. WayReaper's safety gate still applies (same owner, not the compositor, and so on), but treat that PID as less trustworthy.
 - The extension is installed by hand. It is AI-assisted code, which extensions.gnome.org does not accept, so it is not published there.
 - Supported GNOME Shell version: **50** (the one tested). Other versions are not claimed.

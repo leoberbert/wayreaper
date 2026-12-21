@@ -27,7 +27,7 @@ Decision: Niri is the first backend because it gives native interactive selectio
 ## Prior art (reviewed 2026-12-21)
 
 - **[waykill](https://github.com/mikahama/waykill)** (MIT): force-closes the *focused* window on GNOME, Sway, Hyprland and KDE. GNOME goes through a Shell extension exposing the active PID. Its safety check is a list of process names, which wayreaper deliberately does not rely on. Ideas worth keeping: desktop notifications for runs without a terminal; falling back to the app's PIDs when a window has none.
-- **[gnome-shell-point-click-kill](https://github.com/blurayne/gnome-shell-point-click-kill)** (no license file, so no code was used): pick mode with crosshair and highlight, plus `Meta.Window.kill()`. That API is what wayreaper's `--disconnect` uses. It also documents that new extensions are only picked up at login on Wayland, and that extensions.gnome.org rejects AI-generated code.
+- **[gnome-shell-point-click-kill](https://github.com/blurayne/gnome-shell-point-click-kill)** (no license file, so no code was used): pick mode with crosshair and highlight, plus `Meta.Window.kill()`. That API is what wayreaper's `--disconnect` uses. Tested on Shell 50.1: it SIGKILLs the client process, it does not merely drop the connection. It also documents that new extensions are only picked up at login on Wayland, and that extensions.gnome.org rejects AI-generated code.
 
 ## Not yet researched
 

@@ -274,6 +274,22 @@ fn disconnect_goes_through_the_compositor_and_never_signals() {
 }
 
 #[test]
+fn disconnect_runs_the_safety_gate_before_the_compositor_acts() {
+    let w = win(1, Some(std::process::id()));
+    let backend = Mock::new(vec![w.clone()]);
+    let err = execute(
+        &backend,
+        &w,
+        Action::Disconnect,
+        ActionOptions::default(),
+        &security(),
+    )
+    .unwrap_err();
+    assert!(matches!(err, Error::Blocked(_)), "{err}");
+    assert!(backend.disconnected.borrow().is_empty());
+}
+
+#[test]
 fn disconnect_is_refused_when_the_backend_cannot_do_it() {
     struct NoDisconnect(Mock);
     impl WindowBackend for NoDisconnect {

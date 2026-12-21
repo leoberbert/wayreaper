@@ -74,19 +74,25 @@ pub fn execute(
     security: &SecurityContext,
 ) -> Result<ActionReport> {
     match action {
-        Action::Graceful | Action::Disconnect => via_compositor(backend, window, action, opts),
+        Action::Graceful | Action::Disconnect => {
+            via_compositor(backend, window, action, opts, security)
+        }
         Action::Terminate | Action::Force => {
             process_action(backend, window, action, opts, security)
         }
     }
 }
 
-/// Actions the compositor performs itself, without any process signal.
+/// Actions the compositor performs itself; wayreaper sends no signal.
+///
+/// Disconnecting may still end the owning process (GNOME's `Meta.Window.kill()` SIGKILLs the
+/// window's PID), so when the PID is known the safety gate runs first.
 fn via_compositor(
     backend: &dyn WindowBackend,
     window: &WindowInfo,
     action: Action,
     opts: ActionOptions,
+    security: &SecurityContext,
 ) -> Result<ActionReport> {
     let caps = backend.capabilities();
     let (usable, what) = match action {
@@ -99,6 +105,15 @@ fn via_compositor(
             backend.name()
         )));
     }
+    let process = match (action, window.pid) {
+        (Action::Disconnect, Some(pid)) => {
+            let info = ProcessInfo::read(pid)
+                .map_err(|_| Error::Target(format!("process {pid} no longer exists")))?;
+            security.check(&info)?;
+            Some(info)
+        }
+        _ => None,
+    };
     if backend.window(&window.id)?.is_none() {
         return Err(Error::Target(format!(
             "window {} no longer exists",
@@ -114,7 +129,7 @@ fn via_compositor(
     Ok(ActionReport {
         window: window.clone(),
         action,
-        process: None,
+        process,
         signals_sent: Vec::new(),
         shared_with: Vec::new(),
         outcome: if opts.dry_run {

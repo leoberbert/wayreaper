@@ -176,7 +176,8 @@ pub fn render_report(report: &ActionReport, style: Style) -> String {
             "close requested; the application may still prompt or refuse".to_string()
         }
         (Outcome::Requested, Action::Disconnect) => {
-            "client disconnect requested; process exit not confirmed".to_string()
+            "client disconnect requested (the compositor may kill the process); exit not confirmed"
+                .to_string()
         }
         (Outcome::Requested, _) => format!(
             "{} sent; exit not confirmed",
