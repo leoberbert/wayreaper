@@ -7,7 +7,7 @@ Legend: **Real** = exercised on a real compositor. **Simulated** = tested only a
 | Niri 26.04 | Real | Real | Real | Real | Real | Real | see below |
 | KDE Plasma 6.7.4 | Real | Real | Real | Real | Real (process-level) | Real | see below |
 | GNOME Shell 50.1 (extension) | Real | Real | Real | Real | Real | Real | see [GNOME.md](GNOME.md) |
-| Hyprland | - | - | - | - | - | - | not evaluated |
+| Hyprland 0.56.2 | Real | Real | Real (overlay) | Real | Real | Real | see below |
 | Sway | - | - | - | - | - | - | not evaluated |
 | COSMIC | - | - | - | - | - | - | not evaluated |
 | X11 / XWayland | - | - | - | - | - | - | not evaluated |
@@ -28,6 +28,22 @@ Validated on Niri 26.04 (8ed0da4), CachyOS, 2026-12-21:
 Tested on Ubuntu 26.04, GNOME Shell 50.1, in a VM, 2026-12-21. Because a new extension is only loaded at login on Wayland, the first runs used a **headless GNOME Shell with its own D-Bus session** (`gnome-shell --headless --wayland`), with the extension enabled and a Ptyxis window as the target. `scripts/smoke.sh` passed 8/8 there (doctor, `--focused` dry-run, graceful close, SIGTERM with `--timeout`, `--force`, `--list --json`).
 
 Then validated by hand in the real logged-in session: click-to-pick, the crosshair cursor, the red outline on the hovered window, and Esc cancelling. `--disconnect` (`Meta.Window.kill()`) was validated by hand on a native Wayland window (Text Editor) and an XWayland window (xmessage): both processes were killed by the compositor. Native `Introspect.GetWindows` is access-denied and `Eval` is disabled, hence the extension. See [GNOME.md](GNOME.md).
+
+## Hyprland
+
+Validated on Hyprland 0.56.2 (Garuda, VM), 2026-12-21:
+
+- `scripts/smoke.sh` passed 9/9 (doctor, `--focused` dry-run, graceful close, `--disconnect`, SIGTERM with `--timeout`, `--force`, `--list --json`).
+- Click-to-pick through wayreaper's own overlay returned the clicked window; Esc cancelled with exit 6 and the overlay left no layer behind.
+
+Hyprland specifics:
+
+- IPC: `$XDG_RUNTIME_DIR/hypr/$HYPRLAND_INSTANCE_SIGNATURE/.socket.sock`; requests `j/version`, `j/clients`, `j/monitors`, `j/activewindow`, `dispatch ...`. The PID is Hyprland's own (`SO_PEERCRED`); `xwayland` flags X11 clients.
+- Hyprland has no request that only picks a window (`hyprctl kill` picks and kills at once), so wayreaper shows a transparent `wlr-layer-shell` overlay per monitor, outlines the window under the pointer and returns the click. Hyprland reports no stacking order, so floating windows are treated as above tiled ones, then by focus recency. Overlapping windows can therefore resolve differently than they look.
+- Dispatchers changed in **0.55**: they are Lua expressions (`hl.dsp.window.close({ window = "address:0x..." })`). Older versions use `closewindow address:0x...`; that path is covered by the fake-socket tests only and **not validated** on a real pre-0.55 Hyprland.
+- `--disconnect` is `hl.dsp.window.kill`, which ends the window's process (0.55+). wayreaper runs its safety gate first, as for GNOME.
+- Highlight and crosshair cursor: confirmed by eye in the VM (red outline follows the hovered window, cursor becomes a crosshair, Esc cancels). The cursor needs `wp-cursor-shape`; without it the default cursor stays.
+- Addresses are checked against `0x<hex>` before being put into a dispatcher.
 
 ## KDE Plasma
 

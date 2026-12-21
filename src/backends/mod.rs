@@ -2,6 +2,7 @@
 
 mod backend;
 pub mod gnome;
+pub mod hyprland;
 pub mod kde;
 pub mod niri;
 
@@ -39,7 +40,7 @@ impl BackendKind {
     pub fn is_implemented(self) -> bool {
         matches!(
             self,
-            BackendKind::Niri | BackendKind::Kde | BackendKind::Gnome
+            BackendKind::Niri | BackendKind::Kde | BackendKind::Gnome | BackendKind::Hyprland
         )
     }
 }

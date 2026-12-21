@@ -10,6 +10,7 @@ pub mod detection;
 pub mod diagnostics;
 pub mod error;
 pub mod output;
+pub mod overlay;
 pub mod selection;
 
 use std::io::IsTerminal;

@@ -5,6 +5,7 @@ mod environment;
 pub use environment::Environment;
 
 use crate::backends::gnome::GnomeBackend;
+use crate::backends::hyprland::HyprlandBackend;
 use crate::backends::kde::KdeBackend;
 use crate::backends::niri::NiriBackend;
 use crate::backends::{BackendKind, WindowBackend};
@@ -21,6 +22,18 @@ pub fn connect_kind(kind: BackendKind, env: &Environment) -> Result<Box<dyn Wind
         }
         BackendKind::Kde => Ok(Box::new(KdeBackend::connect()?)),
         BackendKind::Gnome => Ok(Box::new(GnomeBackend::connect()?)),
+        BackendKind::Hyprland => {
+            let (Some(dir), Some(signature)) = (&env.xdg_runtime_dir, &env.hyprland_instance)
+            else {
+                return Err(Error::BackendUnavailable(
+                    "HYPRLAND_INSTANCE_SIGNATURE or XDG_RUNTIME_DIR is not set; is Hyprland running?"
+                        .into(),
+                ));
+            };
+            Ok(Box::new(HyprlandBackend::connect(
+                HyprlandBackend::socket_path(dir, signature),
+            )?))
+        }
         other => Err(Error::BackendNotImplemented(other.as_str().into())),
     }
 }

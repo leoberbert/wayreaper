@@ -112,6 +112,14 @@ binds {
 
 **KDE Plasma**: System Settings, Keyboard, Shortcuts, Add New, Command or Script, enter `wayreaper`, then assign a key. Plasma may start commands without your shell `PATH`; if so, use the full path (`/home/you/.local/bin/wayreaper`).
 
+**Hyprland** (0.55+ Lua config, `~/.config/hypr/hyprland.lua`):
+
+```lua
+hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("wayreaper"))
+```
+
+On older, `hyprland.conf` based versions: `bind = SUPER SHIFT, K, exec, wayreaper`. Both forms come from Hyprland's documentation and were not exercised here.
+
 Compositors without a backend cannot be used yet.
 
 ## 6. Update and uninstall

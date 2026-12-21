@@ -36,6 +36,10 @@ flowchart TD
 4. Re-list windows: the window must still exist with the same PID. Other windows with that PID are collected as a warning.
 5. Send the signal through the pidfd; optionally wait for exit with `poll` on the pidfd (event driven, no polling loop).
 
+## Click picker
+
+Compositors with a native pick (Niri, KDE, GNOME's extension) use it. For the rest, `src/overlay.rs` shows a transparent `wlr-layer-shell` surface on each monitor, reports the position of the first left click, and the backend maps that point to a window with the geometry its IPC gives. It only draws while picking and needs no global input capture.
+
 ## Capabilities
 
 `Support` distinguishes `Supported`, `Partial(reason)`, `NotSupportedByCompositor` and `NotImplemented` so `--doctor` never presents theory as fact.
