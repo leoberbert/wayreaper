@@ -9,6 +9,7 @@
 - [x] Niri backend: list, focused, pick, close, inspect
 - [x] Graceful / SIGTERM / SIGKILL / explicit escalation
 - [x] Validate click-to-pick and Esc cancel on a real Niri session
+- [x] `--notify` desktop notifications for key bindings
 - [ ] Shell completions and man page
 - [ ] Benchmarks (startup time, RSS) before quoting numbers
 

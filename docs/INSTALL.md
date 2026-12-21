@@ -100,13 +100,15 @@ wayreaper --timeout 3       # click it: SIGTERM, waits up to 3 s for the exit
 
 ## 5. Bind it to a key
 
+The bindings below use `--notify`: a shortcut has no terminal, so the result is shown as a desktop notification instead. It needs a notification service such as mako, dunst, swaync, or the one built into GNOME and KDE.
+
 Binding is done in your compositor.
 
 **Niri** (`~/.config/niri/config.kdl`):
 
 ```kdl
 binds {
-    Mod+Shift+K { spawn "wayreaper"; }
+    Mod+Shift+K { spawn "wayreaper" "--notify"; }
 }
 ```
 
@@ -115,12 +117,12 @@ binds {
 **Hyprland** (0.55+ Lua config, `~/.config/hypr/hyprland.lua`):
 
 ```lua
-hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("wayreaper"))
+hl.bind("SUPER + SHIFT + K", hl.dsp.exec_cmd("wayreaper --notify"))
 ```
 
-On older, `hyprland.conf` based versions: `bind = SUPER SHIFT, K, exec, wayreaper`. Both forms come from Hyprland's documentation and were not exercised here.
+On older, `hyprland.conf` based versions: `bind = SUPER SHIFT, K, exec, wayreaper --notify`. Both forms come from Hyprland's documentation and were not exercised here.
 
-**Sway** (`~/.config/sway/config`): `bindsym $mod+Shift+k exec wayreaper`. Reload with `swaymsg reload`. This is Sway's standard syntax; it was not exercised here.
+**Sway** (`~/.config/sway/config`): `bindsym $mod+Shift+k exec wayreaper --notify`. Reload with `swaymsg reload`. This is Sway's standard syntax; it was not exercised here.
 
 Compositors without a backend cannot be used yet.
 

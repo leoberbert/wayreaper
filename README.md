@@ -55,6 +55,7 @@ wayreaper --force                  # click a window -> SIGKILL its process
 wayreaper --disconnect             # click a window -> the compositor kills its client, like xkill (GNOME)
 wayreaper --timeout 3 --escalate   # SIGTERM, wait 3s, SIGKILL only if still running
 wayreaper --focused                # act on the focused window instead of clicking
+wayreaper --notify                 # also show the result as a desktop notification (for key bindings)
 wayreaper --dry-run                # select and validate, send nothing
 wayreaper --inspect                # click a window -> window and process details
 wayreaper --list [--json]          # list windows
@@ -69,6 +70,16 @@ binds {
     Mod+Shift+K { spawn "wayreaper"; }
 }
 ```
+
+### Key bindings
+
+When wayreaper is started from a shortcut nobody sees its terminal output. Add `--notify` and the result (or the error) shows up as a desktop notification instead:
+
+```kdl
+Mod+Shift+K { spawn "wayreaper" "--notify"; }   // Niri
+```
+
+The notification says what actually happened: signal sent versus process exited, a process that survived (urgent), a refused target, an unavailable backend. Cancelling with Esc is silent. It needs a notification service on the session bus (`org.freedesktop.Notifications`: mako, dunst, swaync, GNOME, KDE, noctalia...); if there is none, wayreaper prints one line to stderr and the operation is unaffected. `--notify` works with the actions, not with `--list`, `--inspect` or `--doctor`.
 
 ### Three ways to end a window
 

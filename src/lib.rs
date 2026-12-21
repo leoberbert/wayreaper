@@ -25,7 +25,27 @@ use crate::output::terminal::{self, Style};
 use crate::selection::{Target, select};
 
 /// Run the command described by `cli` and return the process exit code.
+///
+/// With `--notify`, the outcome (or the error) is also shown as a desktop notification.
 pub fn run(cli: &Cli) -> Result<Exit> {
+    let result = run_inner(cli);
+    if cli.notify
+        && let Err(error) = &result
+        && let Some(notification) = output::notify::for_error(error)
+    {
+        show(&notification);
+    }
+    result
+}
+
+/// A notification that cannot be shown must not change the result of the operation.
+fn show(notification: &output::notify::Notification) {
+    if let Err(e) = output::notify::send(notification) {
+        eprintln!("wayreaper: could not show the notification: {e}");
+    }
+}
+
+fn run_inner(cli: &Cli) -> Result<Exit> {
     output::set_verbose(cli.verbose);
     let env = Environment::from_process_env();
     let mode = cli.mode();
@@ -87,6 +107,9 @@ pub fn run(cli: &Cli) -> Result<Exit> {
                 escalate: cli.escalate,
             };
             let report = execute(backend.as_ref(), &window, action, opts, &security)?;
+            if cli.notify {
+                show(&output::notify::for_report(&report));
+            }
             if cli.json {
                 print_json(&report)?;
             } else {

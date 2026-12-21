@@ -60,6 +60,10 @@ pub struct Cli {
     #[arg(long)]
     pub dry_run: bool,
 
+    /// Also show the result (or error) as a desktop notification; for keyboard shortcuts
+    #[arg(long, conflicts_with_all = ["list", "doctor", "inspect"])]
+    pub notify: bool,
+
     /// Diagnostics on stderr
     #[arg(short, long)]
     pub verbose: bool,
@@ -157,8 +161,22 @@ mod tests {
             &["--escalate"],
             &["--force", "--escalate", "--timeout", "2"],
             &["--timeout", "0"],
+            &["--notify", "--list"],
+            &["--notify", "--inspect"],
         ] {
             assert!(parse(args).is_err(), "{args:?} should be rejected");
+        }
+    }
+
+    #[test]
+    fn notify_is_allowed_with_actions_and_dry_run() {
+        for args in [
+            &["--notify"][..],
+            &["--notify", "--force"],
+            &["--notify", "--graceful", "--focused"],
+            &["--notify", "--dry-run"],
+        ] {
+            assert!(parse(args).unwrap().notify, "{args:?}");
         }
     }
 

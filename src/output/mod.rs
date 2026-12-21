@@ -1,3 +1,4 @@
+pub mod notify;
 pub mod terminal;
 
 use std::sync::atomic::{AtomicBool, Ordering};

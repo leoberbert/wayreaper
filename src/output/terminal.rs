@@ -152,6 +152,24 @@ pub fn render_inspect(report: &InspectReport, style: Style) -> String {
     out
 }
 
+/// What happened, in one plain sentence. Shared by the terminal and desktop notifications.
+pub fn result_phrase(report: &ActionReport) -> String {
+    let signals = report.signals_sent.join(" + ");
+    match (report.outcome, report.action) {
+        (Outcome::DryRun, _) => "dry run, nothing was sent".to_string(),
+        (Outcome::Requested, Action::Graceful) => {
+            "close requested; the application may still prompt or refuse".to_string()
+        }
+        (Outcome::Requested, Action::Disconnect) => {
+            "client disconnect requested (the compositor may kill the process); exit not confirmed"
+                .to_string()
+        }
+        (Outcome::Requested, _) => format!("{signals} sent; exit not confirmed"),
+        (Outcome::Exited, _) => format!("{signals} sent; process exited"),
+        (Outcome::StillRunning, _) => format!("{signals} sent; process still running"),
+    }
+}
+
 pub fn render_report(report: &ActionReport, style: Style) -> String {
     let w = &report.window;
     let mut out = String::new();
@@ -170,27 +188,12 @@ pub fn render_report(report: &ActionReport, style: Style) -> String {
     };
     kv(&mut out, "Action", action);
 
-    let result = match (report.outcome, report.action) {
-        (Outcome::DryRun, _) => style.yellow("dry run, nothing was sent"),
-        (Outcome::Requested, Action::Graceful) => {
-            "close requested; the application may still prompt or refuse".to_string()
-        }
-        (Outcome::Requested, Action::Disconnect) => {
-            "client disconnect requested (the compositor may kill the process); exit not confirmed"
-                .to_string()
-        }
-        (Outcome::Requested, _) => format!(
-            "{} sent; exit not confirmed",
-            report.signals_sent.join(" + ")
-        ),
-        (Outcome::Exited, _) => style.green(&format!(
-            "{} sent; process exited",
-            report.signals_sent.join(" + ")
-        )),
-        (Outcome::StillRunning, _) => style.red(&format!(
-            "{} sent; process still running",
-            report.signals_sent.join(" + ")
-        )),
+    let phrase = result_phrase(report);
+    let result = match report.outcome {
+        Outcome::DryRun => style.yellow(&phrase),
+        Outcome::Exited => style.green(&phrase),
+        Outcome::StillRunning => style.red(&phrase),
+        Outcome::Requested => phrase,
     };
     kv(&mut out, "Result", &result);
 
