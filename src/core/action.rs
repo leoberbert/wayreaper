@@ -1,0 +1,194 @@
+//! Executes a destructive action against a window with identity checks.
+//!
+//! Order of operations for process-level actions:
+//! 1. take the PID the compositor reported for the window,
+//! 2. open a pidfd and confirm the process identity did not change,
+//! 3. run the safety gate,
+//! 4. re-query the compositor: the window must still exist with the same PID,
+//! 5. signal through the pidfd.
+
+use std::time::Duration;
+
+use serde::Serialize;
+
+use crate::backends::WindowBackend;
+use crate::core::process::{ProcessHandle, ProcessInfo, Sig};
+use crate::core::security::SecurityContext;
+use crate::core::window::WindowInfo;
+use crate::error::{Error, Result};
+
+/// Grace period used to confirm a SIGKILL took effect.
+const KILL_CONFIRM: Duration = Duration::from_secs(2);
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Action {
+    /// Ask the compositor to close the window.
+    Graceful,
+    /// SIGTERM the owning process.
+    Terminate,
+    /// SIGKILL the owning process.
+    Force,
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub struct ActionOptions {
+    pub dry_run: bool,
+    /// Wait this long for the process to exit after SIGTERM.
+    pub timeout: Option<Duration>,
+    /// With `timeout`: send SIGKILL if SIGTERM did not end the process in time.
+    pub escalate: bool,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Outcome {
+    /// Nothing was sent.
+    DryRun,
+    /// The request/signal was delivered; the result was not observed.
+    Requested,
+    /// The process was observed to exit.
+    Exited,
+    /// The signal was delivered but the process was still running when the wait ended.
+    StillRunning,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ActionReport {
+    pub window: WindowInfo,
+    pub action: Action,
+    pub process: Option<ProcessInfo>,
+    pub signals_sent: Vec<&'static str>,
+    /// Other windows owned by the same process; a process-level action closes them too.
+    pub shared_with: Vec<WindowInfo>,
+    pub outcome: Outcome,
+}
+
+pub fn execute(
+    backend: &dyn WindowBackend,
+    window: &WindowInfo,
+    action: Action,
+    opts: ActionOptions,
+    security: &SecurityContext,
+) -> Result<ActionReport> {
+    match action {
+        Action::Graceful => graceful(backend, window, opts),
+        Action::Terminate | Action::Force => {
+            process_action(backend, window, action, opts, security)
+        }
+    }
+}
+
+fn graceful(
+    backend: &dyn WindowBackend,
+    window: &WindowInfo,
+    opts: ActionOptions,
+) -> Result<ActionReport> {
+    if !backend.capabilities().graceful_close.is_usable() {
+        return Err(Error::Unsupported(format!(
+            "backend `{}` cannot request a graceful close",
+            backend.name()
+        )));
+    }
+    if backend.window(&window.id)?.is_none() {
+        return Err(Error::Target(format!(
+            "window {} no longer exists",
+            window.id
+        )));
+    }
+    if !opts.dry_run {
+        backend.close_window(window)?;
+    }
+    Ok(ActionReport {
+        window: window.clone(),
+        action: Action::Graceful,
+        process: None,
+        signals_sent: Vec::new(),
+        shared_with: Vec::new(),
+        outcome: if opts.dry_run {
+            Outcome::DryRun
+        } else {
+            Outcome::Requested
+        },
+    })
+}
+
+fn process_action(
+    backend: &dyn WindowBackend,
+    window: &WindowInfo,
+    action: Action,
+    opts: ActionOptions,
+    security: &SecurityContext,
+) -> Result<ActionReport> {
+    let pid = window.pid.ok_or_else(|| {
+        Error::Unsupported(format!(
+            "the compositor reported no PID for window {}; use --graceful instead",
+            window.id
+        ))
+    })?;
+
+    let (handle, info) = ProcessHandle::open(pid)?;
+    security.check(&info)?;
+
+    // The window must still belong to the same PID now that the pidfd pins the process.
+    let windows = backend.list_windows()?;
+    let current = windows
+        .iter()
+        .find(|w| w.id == window.id)
+        .ok_or_else(|| Error::Target(format!("window {} no longer exists", window.id)))?;
+    if current.pid != Some(pid) {
+        return Err(Error::Target(format!(
+            "window {} no longer belongs to PID {pid}",
+            window.id
+        )));
+    }
+    let shared_with: Vec<WindowInfo> = windows
+        .iter()
+        .filter(|w| w.pid == Some(pid) && w.id != window.id)
+        .cloned()
+        .collect();
+
+    let mut report = ActionReport {
+        window: current.clone(),
+        action,
+        process: Some(info),
+        signals_sent: Vec::new(),
+        shared_with,
+        outcome: Outcome::DryRun,
+    };
+    if opts.dry_run {
+        return Ok(report);
+    }
+
+    report.outcome = match action {
+        Action::Force => {
+            handle.send(Sig::Kill)?;
+            report.signals_sent.push(Sig::Kill.name());
+            confirm(&handle, Some(KILL_CONFIRM))?
+        }
+        _ => {
+            handle.send(Sig::Term)?;
+            report.signals_sent.push(Sig::Term.name());
+            let mut outcome = confirm(&handle, opts.timeout)?;
+            if outcome == Outcome::StillRunning && opts.escalate {
+                handle.send(Sig::Kill)?;
+                report.signals_sent.push(Sig::Kill.name());
+                outcome = confirm(&handle, Some(KILL_CONFIRM))?;
+            }
+            outcome
+        }
+    };
+    Ok(report)
+}
+
+/// `None` means "do not wait": the signal was delivered, nothing more is known.
+fn confirm(handle: &ProcessHandle, wait: Option<Duration>) -> Result<Outcome> {
+    let Some(wait) = wait else {
+        return Ok(Outcome::Requested);
+    };
+    Ok(if handle.wait_exit(wait)? {
+        Outcome::Exited
+    } else {
+        Outcome::StillRunning
+    })
+}
