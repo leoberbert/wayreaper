@@ -1,0 +1,44 @@
+app-id: io.github.leoberbert.wayreaper
+runtime: org.freedesktop.Platform
+runtime-version: '26.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.rust-stable
+command: wayreaper
+
+# Deliberately small. A sandbox cannot give wayreaper what it was made for:
+#  - It has its own PID namespace, so the host PIDs a compositor reports mean nothing here;
+#    wayreaper refuses SIGTERM, --force and --disconnect inside it and offers --graceful only.
+#  - The Niri and Sway sockets are files directly in $XDG_RUNTIME_DIR, which Flatpak cannot
+#    grant narrowly in a manifest. docs/FLATPAK.md shows the per-session override.
+#  - KDE needs a script file that KWin reads from the host; the sandbox cannot provide that.
+finish-args:
+  # The click picker draws a layer-shell overlay; COSMIC is driven by Wayland protocols alone.
+  - --socket=wayland
+  - --talk-name=org.freedesktop.Notifications
+  # GNOME: the WayReaper Shell extension.
+  - --talk-name=org.wayreaper.Shell
+  # Hyprland's sockets live here.
+  - --filesystem=xdg-run/hypr
+
+build-options:
+  append-path: /usr/lib/sdk/rust-stable/bin
+  env:
+    CARGO_HOME: /run/build/wayreaper/cargo
+
+modules:
+  - name: wayreaper
+    buildsystem: simple
+    build-commands:
+      - cargo --offline fetch --manifest-path Cargo.toml --locked
+      - cargo --offline build --release --locked
+      - install -Dm755 target/release/wayreaper -t /app/bin
+      - install -Dm644 packaging/flatpak/io.github.leoberbert.wayreaper.metainfo.xml -t /app/share/metainfo
+      - install -Dm644 packaging/flatpak/io.github.leoberbert.wayreaper.desktop -t /app/share/applications
+      - for s in 512 256 128 64 48; do install -Dm644 assets/icons/hicolor/${s}x${s}/apps/wayreaper.png /app/share/icons/hicolor/${s}x${s}/apps/io.github.leoberbert.wayreaper.png; done
+      - install -Dm644 LICENSE /app/share/licenses/io.github.leoberbert.wayreaper/LICENSE
+    sources:
+      - type: dir
+        path: ../..
+        skip: [target, .git, dist, .flatpak-builder]
+      - cargo-sources.json

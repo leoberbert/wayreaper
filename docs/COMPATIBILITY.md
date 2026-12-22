@@ -61,6 +61,16 @@ Sway specifics:
 - `--version` shows what Sway calls its version (`0.6` for swayfx).
 - Confirmed by eye in the VM: the crosshair cursor, the red outline following the hovered window, and Esc cancelling. The cursor needs `wp-cursor-shape`; without it the default cursor stays.
 
+## Flatpak
+
+Built from `packaging/flatpak` and run on Niri 26.04 (CachyOS), 2026-12-21, with `--filesystem=$NIRI_SOCKET`:
+
+- `--doctor` reports `Sandbox: Flatpak (process actions disabled, --graceful only)` and a working Niri backend.
+- On a disposable Alacritty window: SIGTERM and `--force` were **refused with exit 4** and the process stayed alive; `--graceful --dry-run` sent nothing; `--graceful` closed the window.
+- Without the socket override the Niri backend is unavailable ("cannot connect"): the sandbox cannot see the file.
+- The first run found a bug now fixed: `SO_PEERCRED` on the compositor socket fails across PID namespaces, which broke even `--graceful`. It now reports no compositor PID instead.
+- Not exercised in the sandbox: COSMIC, GNOME, Hyprland, and launching from the menu entry. KDE cannot work there (see [FLATPAK.md](FLATPAK.md)).
+
 ## COSMIC
 
 Validated on `cosmic-comp` from Pop!_OS 26.04 (live session, VM), 2026-12-21:

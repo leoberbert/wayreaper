@@ -124,6 +124,8 @@ The notification says what actually happened: signal sent versus process exited,
 
 No universal support is claimed. Evidence per feature: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
+A Flatpak build exists but is a reduced edition (close requests only; the sandbox hides host PIDs): [docs/FLATPAK.md](docs/FLATPAK.md).
+
 ## How it stays safe
 
 ```mermaid

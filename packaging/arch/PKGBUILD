@@ -47,6 +47,13 @@ package() {
     install -Dm644 README.md CHANGELOG.md -t "$pkgdir/usr/share/doc/$pkgname"
     install -Dm644 docs/*.md -t "$pkgdir/usr/share/doc/$pkgname/docs"
 
+    install -Dm644 packaging/wayreaper.desktop -t "$pkgdir/usr/share/applications"
+    local size
+    for size in 512 256 128 64 48; do
+        install -Dm644 "assets/icons/hicolor/${size}x${size}/apps/wayreaper.png" \
+            -t "$pkgdir/usr/share/icons/hicolor/${size}x${size}/apps"
+    done
+
     # GNOME Shell extension; the user still enables it (docs/GNOME.md).
     local uuid="wayreaper@leoberbert.github.io"
     install -Dm644 "integrations/gnome/$uuid/"* -t "$pkgdir/usr/share/gnome-shell/extensions/$uuid"

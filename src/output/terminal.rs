@@ -300,6 +300,14 @@ pub fn render_doctor(r: &DoctorReport, style: Style) -> String {
         "  pidfd available",
         yes_no(r.security.pidfd_available),
     );
+    if let Some(sandbox) = r.security.sandbox {
+        kv_width(
+            &mut out,
+            24,
+            "  Sandbox",
+            &format!("{sandbox} (process actions disabled, --graceful only)"),
+        );
+    }
     kv_width(
         &mut out,
         24,

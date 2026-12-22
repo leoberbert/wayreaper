@@ -23,6 +23,9 @@ install -m755 target/release/wayreaper "$out/$name/wayreaper"
 install -m644 LICENSE README.md CHANGELOG.md "$out/$name/"
 install -m644 docs/INSTALL.md docs/GNOME.md docs/COMPATIBILITY.md docs/SECURITY.md "$out/$name/docs/"
 cp -r integrations "$out/$name/integrations"
+mkdir -p "$out/$name/share"
+cp -r assets/icons "$out/$name/share/icons"
+install -Dm644 packaging/wayreaper.desktop -t "$out/$name/share/applications"
 
 # Same input, same archive: sorted names, fixed owner, and the commit time as mtime.
 epoch=${SOURCE_DATE_EPOCH:-$(git log -1 --format=%ct 2>/dev/null || echo 0)}

@@ -12,7 +12,7 @@ use std::time::Duration;
 use serde::Serialize;
 
 use crate::backends::WindowBackend;
-use crate::core::process::{ProcessHandle, ProcessInfo, Sig};
+use crate::core::process::{ProcessHandle, ProcessInfo, Sig, sandbox_refusal};
 use crate::core::security::SecurityContext;
 use crate::core::window::WindowInfo;
 use crate::error::{Error, Result};
@@ -107,6 +107,10 @@ fn via_compositor(
     }
     let process = match (action, window.pid) {
         (Action::Disconnect, Some(pid)) => {
+            // Disconnecting can end the process, so the safety gate must be able to run.
+            if let Some(refusal) = sandbox_refusal() {
+                return Err(refusal);
+            }
             let info = ProcessInfo::read(pid)
                 .map_err(|_| Error::Target(format!("process {pid} no longer exists")))?;
             security.check(&info)?;

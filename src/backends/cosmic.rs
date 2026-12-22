@@ -17,7 +17,6 @@ use cosmic_protocols::toplevel_management::v1::client::zcosmic_toplevel_manager_
     self, ZcosmicToplevelManagerV1,
 };
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
-use rustix::net::sockopt::socket_peercred;
 use wayland_client::backend::ObjectId;
 use wayland_client::globals::{GlobalList, GlobalListContents, registry_queue_init};
 use wayland_client::protocol::{wl_output, wl_registry};
@@ -31,6 +30,7 @@ use std::time::{Duration, Instant};
 
 use crate::backends::WindowBackend;
 use crate::core::capabilities::{BackendCapabilities, Support};
+use crate::core::process::peer_pid;
 use crate::core::window::{Position, Size, WindowId, WindowInfo};
 use crate::error::{Error, Result};
 use crate::overlay::{self, OutputOrigin, Pick, Rect};
@@ -526,9 +526,7 @@ impl WindowBackend for CosmicBackend {
 
     fn compositor_pid(&self) -> Result<Option<u32>> {
         let session = Session::open()?;
-        let cred = socket_peercred(session.conn.backend().poll_fd())
-            .map_err(|e| comm(format!("SO_PEERCRED: {e}")))?;
-        Ok(Some(cred.pid.as_raw_nonzero().get() as u32))
+        peer_pid(session.conn.backend().poll_fd()).map_err(|e| comm(format!("SO_PEERCRED: {e}")))
     }
 
     fn list_windows(&self) -> Result<Vec<WindowInfo>> {

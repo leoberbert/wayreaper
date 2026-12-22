@@ -2,12 +2,13 @@
 
 use std::fs;
 use std::io;
-use std::os::fd::OwnedFd;
+use std::os::fd::{AsFd, OwnedFd};
 use std::os::unix::fs::MetadataExt;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use rustix::event::{PollFd, PollFlags, Timespec, poll};
+use rustix::net::sockopt::socket_peercred;
 use rustix::process::{Pid, PidfdFlags, Signal, pidfd_open, pidfd_send_signal};
 use serde::Serialize;
 
@@ -53,8 +54,47 @@ pub fn parse_stat(stat: &str) -> Option<Stat> {
     })
 }
 
+/// Exists inside every Flatpak sandbox.
+const FLATPAK_MARKER: &str = "/.flatpak-info";
+
+/// The sandbox wayreaper runs in when it hides the host's PIDs, `None` otherwise.
+///
+/// A Flatpak sandbox has its own PID namespace: the PIDs a compositor reports belong to the
+/// host, so `/proc/<pid>` in here is some other process or none. Checking or signalling it
+/// would act on the wrong process, so every PID-based operation is refused.
+pub fn pid_sandbox() -> Option<&'static str> {
+    Path::new(FLATPAK_MARKER).exists().then_some("Flatpak")
+}
+
+/// The refusal for PID-based operations inside a sandbox, `None` when they can proceed.
+pub fn sandbox_refusal() -> Option<Error> {
+    pid_sandbox().map(|name| {
+        Error::Unsupported(format!(
+            "inside a {name} sandbox the PIDs reported by the compositor belong to the host and cannot be checked; use --graceful"
+        ))
+    })
+}
+
+/// PID of the process at the other end of a connected socket (`SO_PEERCRED`).
+///
+/// `None` inside a PID-isolating sandbox, where the kernel cannot name a peer that lives in
+/// another PID namespace. Process-level actions are refused there anyway.
+pub fn peer_pid(socket: impl AsFd) -> rustix::io::Result<Option<u32>> {
+    match socket_peercred(socket) {
+        Ok(cred) => Ok(Some(cred.pid.as_raw_nonzero().get() as u32)),
+        Err(_) if pid_sandbox().is_some() => Ok(None),
+        Err(e) => Err(e),
+    }
+}
+
 impl ProcessInfo {
     pub fn read(pid: u32) -> io::Result<Self> {
+        if pid_sandbox().is_some() {
+            return Err(io::Error::new(
+                io::ErrorKind::Unsupported,
+                "host PIDs are not visible inside a sandbox",
+            ));
+        }
         let stat_raw = fs::read_to_string(format!("/proc/{pid}/stat"))?;
         let stat = parse_stat(&stat_raw)
             .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidData, "unparsable /proc stat"))?;
@@ -125,6 +165,9 @@ impl ProcessHandle {
     /// Open a pidfd for `pid` and confirm it refers to the process that was inspected:
     /// identity is read before and after `pidfd_open` and the start times must match.
     pub fn open(pid: u32) -> Result<(Self, ProcessInfo)> {
+        if let Some(refusal) = sandbox_refusal() {
+            return Err(refusal);
+        }
         let gone = || Error::Target(format!("process {pid} no longer exists"));
         let before = ProcessInfo::read(pid).map_err(|_| gone())?;
         let raw = i32::try_from(pid)

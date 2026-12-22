@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.leoberbert.wayreaper</id>
+  <name>WayReaper</name>
+  <summary>The missing xkill for Wayland</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>MIT</project_license>
+  <developer id="io.github.leoberbert">
+    <name>Leonardo Berbert</name>
+  </developer>
+  <description>
+    <p>Click a window to inspect it and ask the compositor to close it. WayReaper talks to the compositor, never to /dev/input, and reports "request sent" and "exit confirmed" as different outcomes.</p>
+    <p>Inside the Flatpak sandbox only the graceful close is available: the sandbox hides the host's process IDs, so SIGTERM, SIGKILL and client disconnection are refused. Use the native package for those.</p>
+    <p>Works on COSMIC and, with the WayReaper Shell extension, on GNOME. Niri and Sway need a per-session override described in the documentation.</p>
+  </description>
+  <launchable type="desktop-id">io.github.leoberbert.wayreaper.desktop</launchable>
+  <icon type="stock">io.github.leoberbert.wayreaper</icon>
+  <provides>
+    <binary>wayreaper</binary>
+  </provides>
+  <url type="homepage">https://github.com/leoberbert/wayreaper</url>
+  <url type="bugtracker">https://github.com/leoberbert/wayreaper/issues</url>
+  <url type="vcs-browser">https://github.com/leoberbert/wayreaper</url>
+  <categories>
+    <category>System</category>
+    <category>Utility</category>
+  </categories>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.1.0" date="2026-12-21" type="development"/>
+  </releases>
+</component>

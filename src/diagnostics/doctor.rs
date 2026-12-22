@@ -5,6 +5,7 @@ use serde::Serialize;
 
 use crate::backends::{BackendKind, WindowBackend};
 use crate::core::capabilities::BackendCapabilities;
+use crate::core::process::pid_sandbox;
 use crate::detection::{Environment, connect_kind};
 use crate::error::Error;
 
@@ -46,6 +47,8 @@ pub enum CandidateStatus {
 pub struct Security {
     pub running_as_root: bool,
     pub pidfd_available: bool,
+    /// Set when PIDs cannot be trusted here, which disables process-level actions.
+    pub sandbox: Option<&'static str>,
     pub compositor_pid: Option<u32>,
 }
 
@@ -97,6 +100,7 @@ pub fn run(env: &Environment, forced: Option<BackendKind>) -> DoctorReport {
         security: Security {
             running_as_root: geteuid().is_root(),
             pidfd_available,
+            sandbox: pid_sandbox(),
             compositor_pid,
         },
         operational: selected.is_some() && pidfd_available,

@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=WayReaper
+GenericName=Window killer
+Comment=Click a window to close it
+Exec=wayreaper --notify
+Icon=wayreaper
+Terminal=false
+Categories=Utility;
+Keywords=xkill;kill;close;window;wayland;

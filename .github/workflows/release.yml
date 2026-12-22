@@ -30,6 +30,13 @@ jobs:
             echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version ${{ steps.version.outputs.version }}"
             exit 1
           }
+      - name: The Flatpak metadata must list this version
+        if: github.ref_type == 'tag'
+        run: |
+          grep -q 'release version="${{ steps.version.outputs.version }}"' packaging/flatpak/io.github.leoberbert.wayreaper.metainfo.xml || {
+            echo "::error::the Flatpak metainfo has no <release> for ${{ steps.version.outputs.version }} (see docs/RELEASING.md)"
+            exit 1
+          }
       - name: The changelog must describe this version
         if: github.ref_type == 'tag'
         run: |
@@ -75,9 +82,33 @@ jobs:
             dist/*.tar.gz.sha256
           if-no-files-found: error
 
+  flatpak:
+    needs: verify
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-26.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v5
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: wayreaper-${{ needs.verify.outputs.version }}.flatpak
+          manifest-path: packaging/flatpak/io.github.leoberbert.wayreaper.yml
+          cache-key: flatpak-${{ hashFiles('Cargo.lock') }}
+          upload-artifact: false
+      - name: Checksum
+        run: sha256sum "wayreaper-${{ needs.verify.outputs.version }}.flatpak" >"wayreaper-${{ needs.verify.outputs.version }}.flatpak.sha256"
+      - uses: actions/upload-artifact@v5
+        with:
+          name: flatpak
+          path: |
+            wayreaper-*.flatpak
+            wayreaper-*.flatpak.sha256
+          if-no-files-found: error
+
   publish:
     if: github.ref_type == 'tag'
-    needs: [verify, build]
+    needs: [verify, build, flatpak]
     runs-on: ubuntu-latest
     permissions:
       contents: write

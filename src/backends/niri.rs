@@ -9,11 +9,11 @@ use std::io::{BufRead, BufReader, Write};
 use std::os::unix::net::UnixStream;
 use std::path::PathBuf;
 
-use rustix::net::sockopt::socket_peercred;
 use serde::{Deserialize, Serialize};
 
 use crate::backends::WindowBackend;
 use crate::core::capabilities::{BackendCapabilities, Support};
+use crate::core::process::peer_pid;
 use crate::core::window::{Size, WindowId, WindowInfo};
 use crate::error::{Error, Result};
 
@@ -192,8 +192,7 @@ impl WindowBackend for NiriBackend {
 
     fn compositor_pid(&self) -> Result<Option<u32>> {
         let stream = self.open()?;
-        let cred = socket_peercred(&stream).map_err(|e| comm(format!("SO_PEERCRED: {e}")))?;
-        Ok(Some(cred.pid.as_raw_nonzero().get() as u32))
+        peer_pid(&stream).map_err(|e| comm(format!("SO_PEERCRED: {e}")))
     }
 
     fn list_windows(&self) -> Result<Vec<WindowInfo>> {

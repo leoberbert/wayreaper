@@ -128,6 +128,17 @@ On older, `hyprland.conf` based versions: `bind = SUPER SHIFT, K, exec, wayreape
 
 Compositors without a backend cannot be used yet.
 
+## Optional: menu entry and icon
+
+The icon is the logo from the README. To get a "WayReaper" launcher in your application menu (it runs `wayreaper --notify`, so the result appears as a notification):
+
+```bash
+install -Dm644 packaging/wayreaper.desktop -t ~/.local/share/applications
+cp -r assets/icons/hicolor ~/.local/share/icons/
+```
+
+The release tarball carries the same files under `share/`. Menus may start commands without your shell `PATH`; if the launcher does nothing, put the full path of `wayreaper` in the `Exec=` line.
+
 ## 6. Update and uninstall
 
 ```bash
