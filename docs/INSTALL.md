@@ -1,10 +1,33 @@
 # Installing WayReaper
 
-WayReaper is one self-contained binary named `wayreaper`. Installing it means building it and putting that file in a directory listed in your `PATH`. There are no packages yet.
+WayReaper is one self-contained binary named `wayreaper`. Pick one way to get it.
+
+## Quick install
+
+**Arch Linux and derivatives (AUR)**, built from the release source:
+
+```bash
+yay -S wayreaper        # or paru -S wayreaper
+```
+
+The package installs the binary, the logo as an icon, a menu entry and the GNOME Shell extension. The AUR search index can take a few minutes to list a new package.
+
+**Release tarball** (x86_64 and aarch64, glibc 2.35 or newer), from the [releases page](https://github.com/leoberbert/wayreaper/releases):
+
+```bash
+tar -xzf wayreaper-0.1.0-x86_64-linux.tar.gz
+install -Dm755 wayreaper-0.1.0-x86_64-linux/wayreaper ~/.local/bin/wayreaper
+```
+
+Check the download with the `.sha256` file next to it. The tarball also has the icons and a menu entry under `share/`.
+
+**Flatpak** (`wayreaper-0.1.0.flatpak` on the same page) is a reduced edition that can only ask a window to close; read [FLATPAK.md](FLATPAK.md) first.
+
+The rest of this page builds from source.
 
 ## 1. Requirements
 
-- Linux with a Wayland session. Backends exist for **Niri**, **KDE Plasma** and **GNOME** (GNOME needs a small Shell extension, see [GNOME.md](GNOME.md)); see [COMPATIBILITY.md](COMPATIBILITY.md).
+- Linux with a Wayland session. Backends exist for **Niri**, **KDE Plasma**, **GNOME** (needs a small Shell extension, see [GNOME.md](GNOME.md)), **Hyprland**, **Sway** and **COSMIC**; see [COMPATIBILITY.md](COMPATIBILITY.md).
 - Rust (stable) and Git.
 
 Install Rust with your distribution or with rustup:
