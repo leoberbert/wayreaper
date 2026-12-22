@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.1.0 - 2026-12-21
+
 - Initial implementation: CLI, detection, `--doctor`, Niri backend, safe process termination.
 - Backends for KDE Plasma, GNOME (Shell extension), Hyprland and Sway; layer-shell click picker.
 - `--disconnect` where the compositor can end a client itself.
