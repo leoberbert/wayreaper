@@ -8,3 +8,4 @@
 - `--notify`: show the result or error as a desktop notification.
 - COSMIC backend (list, focused, click-to-pick, graceful close). COSMIC reports no PID, so terminate and kill are refused.
 - Release workflow: a `vX.Y.Z` tag builds x86_64 and aarch64 tarballs with checksums and publishes a GitHub release (`docs/RELEASING.md`).
+- Arch Linux package (`packaging/arch/PKGBUILD`), published to the AUR as `wayreaper` after each release.

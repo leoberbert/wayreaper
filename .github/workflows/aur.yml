@@ -1,0 +1,105 @@
+name: Publish AUR
+
+# Runs after the Release workflow publishes a vX.Y.Z tag. "Run workflow" re-publishes a tag
+# that already has a release (for example after fixing the PKGBUILD).
+on:
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, for example v0.1.0"
+        required: true
+
+concurrency:
+  group: aur-publish
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  aur:
+    # Only stable tags pushed through the Release workflow; its manual runs publish nothing.
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push' &&
+       startsWith(github.event.workflow_run.head_branch, 'v') &&
+       !contains(github.event.workflow_run.head_branch, '-'))
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event_name == 'workflow_dispatch' && inputs.tag || github.event.workflow_run.head_branch }}
+    steps:
+      - name: Validate the tag
+        run: |
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'$TAG' is not a stable vX.Y.Z tag"; exit 1; }
+          echo "PKGVER=${TAG#v}" >>"$GITHUB_ENV"
+
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.TAG }}
+
+      - name: Tag, Cargo.toml and PKGBUILD agree on the version
+        run: |
+          cargo_version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          [ "$cargo_version" = "$PKGVER" ] || { echo "::error::Cargo.toml is $cargo_version, the tag is $PKGVER"; exit 1; }
+
+      - name: Set pkgver and the source checksum
+        run: |
+          url="https://github.com/${GITHUB_REPOSITORY}/archive/refs/tags/${TAG}.tar.gz"
+          sum=$(curl -fsSL --retry 5 "$url" | sha256sum | cut -d' ' -f1)
+          [ ${#sum} -eq 64 ] || { echo "::error::could not checksum $url"; exit 1; }
+          sed -i "s/^pkgver=.*/pkgver=$PKGVER/; s/^pkgrel=.*/pkgrel=1/; s/^sha256sums=.*/sha256sums=('$sum')/" packaging/arch/PKGBUILD
+          grep -E '^(pkgver|pkgrel|sha256sums)=' packaging/arch/PKGBUILD
+
+      # Build the package exactly as an AUR user would, tests included, before publishing it.
+      - name: Build the package and generate .SRCINFO
+        run: |
+          docker run --rm -v "$PWD/packaging/arch:/pkg" archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm --needed cargo dbus
+            useradd -m builder
+            chown -R builder /pkg
+            su builder -c "cd /pkg && makepkg -f --noconfirm && makepkg --printsrcinfo > .SRCINFO"
+          '
+          cat packaging/arch/.SRCINFO
+
+      - name: Publish to the AUR
+        env:
+          AUR_SSH_KEY: ${{ secrets.AUR_SSH_KEY }}
+        run: |
+          test -n "$AUR_SSH_KEY" || { echo "::error::the AUR_SSH_KEY secret is empty"; exit 1; }
+
+          install -d -m 700 ~/.ssh
+          key_file="$RUNNER_TEMP/aur_ssh_key"
+          printf '%s\n' "$AUR_SSH_KEY" | tr -d '\r' >"$key_file"
+          chmod 600 "$key_file"
+          ssh-keygen -lf "$key_file"
+
+          export GIT_SSH_COMMAND="ssh -i $key_file -o BatchMode=yes -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new -o ConnectTimeout=30 -o ServerAliveInterval=20"
+
+          retry() {
+            local attempt=1
+            until "${@:2}"; do
+              [ "$attempt" -ge "$1" ] && { echo "failed after $attempt attempts: ${*:2}"; return 1; }
+              echo "attempt $attempt/$1 failed, retrying in 5 s"
+              attempt=$((attempt + 1))
+              sleep 5
+            done
+          }
+
+          # The first push to a new package name creates it; cloning it yields an empty repository.
+          retry 4 git clone ssh://aur@aur.archlinux.org/wayreaper.git aur-repo
+          cd aur-repo
+          git checkout -B master
+          cp ../packaging/arch/PKGBUILD ../packaging/arch/.SRCINFO .
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add PKGBUILD .SRCINFO
+          if git diff --cached --quiet; then
+            echo "The AUR already has this version."
+            exit 0
+          fi
+          git commit -m "Update to $PKGVER"
+          retry 4 git push origin HEAD:master

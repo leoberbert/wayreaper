@@ -19,8 +19,10 @@ The workflow then:
 - builds `x86_64` and `aarch64` tarballs with `scripts/package.sh` on Ubuntu 22.04 runners (oldest glibc available there) and checks that the packed binary runs and that its checksum matches;
 - publishes a GitHub release with the tarballs, their `.sha256` files and the changelog section as notes. A tag with a hyphen (`v0.2.0-rc.1`) is published as a pre-release.
 
+After the release is published, the `Publish AUR` workflow (`.github/workflows/aur.yml`) sets `pkgver` and the source checksum in `packaging/arch/PKGBUILD`, builds the package in an `archlinux:base-devel` container with its tests, generates `.SRCINFO` and pushes both to `ssh://aur@aur.archlinux.org/wayreaper.git`. The first push creates the package. It needs the repository secret `AUR_SSH_KEY`, a private key whose public half is in the maintainer's AUR account. Pre-releases (`-rc`) are not sent to the AUR. To re-publish an existing tag, run the workflow by hand and give the tag.
+
 Nothing is published without a tag. **Actions, Run workflow** on a branch builds the same artifacts and uploads them to the run, which is the way to check the pipeline before tagging.
 
 Run `scripts/package.sh` locally to see exactly what CI will pack. The archive is reproducible: the same commit gives the same SHA-256.
 
-Not covered yet: signing, build provenance attestations, and distribution packages (AUR, COPR, DEB/RPM).
+Not covered yet: signing, build provenance attestations, and distribution packages other than the AUR (COPR, DEB/RPM).

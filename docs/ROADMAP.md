@@ -20,5 +20,5 @@
 3. COSMIC: a way to end an unresponsive application (the protocols report no PID).
 4. X11/XWayland backend.
 5. Extended inspector (CPU, memory, process tree).
-6. Packaging: AUR, COPR, DEB/RPM. (GitHub release tarballs for x86_64 and ARM64 are built by the Release workflow, see [RELEASING.md](RELEASING.md); no release has been cut yet.)
+6. Packaging: COPR, DEB/RPM. GitHub release tarballs (x86_64, ARM64) and the AUR package are produced by the Release and Publish AUR workflows ([RELEASING.md](RELEASING.md)); no release has been cut yet, so nothing is published.
 7. Optional GUI (Iced) only after the core is solid.
