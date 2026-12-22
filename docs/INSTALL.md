@@ -124,6 +124,8 @@ On older, `hyprland.conf` based versions: `bind = SUPER SHIFT, K, exec, wayreape
 
 **Sway** (`~/.config/sway/config`): `bindsym $mod+Shift+k exec wayreaper --notify`. Reload with `swaymsg reload`. This is Sway's standard syntax; it was not exercised here.
 
+**COSMIC**: Settings, Keyboard, Keyboard Shortcuts, Custom, add the command `wayreaper --graceful --notify`. COSMIC reports no PID, so without `--graceful` the command fails after you click. This was not exercised as a shortcut here.
+
 Compositors without a backend cannot be used yet.
 
 ## 6. Update and uninstall

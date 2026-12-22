@@ -17,7 +17,7 @@
 
 1. GNOME: check other Shell versions.
 2. Contract test shared by every backend.
-3. COSMIC (likely reuses the layer-shell overlay).
+3. COSMIC: a way to end an unresponsive application (the protocols report no PID).
 4. X11/XWayland backend.
 5. Extended inspector (CPU, memory, process tree).
 6. Packaging: AUR, COPR, DEB/RPM, GitHub release binaries (x86_64, ARM64).

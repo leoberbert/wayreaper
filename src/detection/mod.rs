@@ -4,6 +4,7 @@ mod environment;
 
 pub use environment::Environment;
 
+use crate::backends::cosmic::CosmicBackend;
 use crate::backends::gnome::GnomeBackend;
 use crate::backends::hyprland::HyprlandBackend;
 use crate::backends::kde::KdeBackend;
@@ -41,6 +42,7 @@ pub fn connect_kind(kind: BackendKind, env: &Environment) -> Result<Box<dyn Wind
             })?;
             Ok(Box::new(SwayBackend::connect(socket)?))
         }
+        BackendKind::Cosmic => Ok(Box::new(CosmicBackend::connect()?)),
         other => Err(Error::BackendNotImplemented(other.as_str().into())),
     }
 }

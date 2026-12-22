@@ -1,6 +1,7 @@
 //! Compositor backends.
 
 mod backend;
+pub mod cosmic;
 pub mod gnome;
 pub mod hyprland;
 pub mod kde;
@@ -46,6 +47,7 @@ impl BackendKind {
                 | BackendKind::Gnome
                 | BackendKind::Hyprland
                 | BackendKind::Sway
+                | BackendKind::Cosmic
         )
     }
 }

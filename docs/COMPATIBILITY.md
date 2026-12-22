@@ -9,7 +9,7 @@ Legend: **Real** = exercised on a real compositor. **Simulated** = tested only a
 | GNOME Shell 50.1 (extension) | Real | Real | Real | Real | Real | Real | see [GNOME.md](GNOME.md) |
 | Hyprland 0.56.2 | Real | Real | Real (overlay) | Real | Real | Real | see below |
 | Sway 1.12 (swayfx 0.6) | Real | Real | Real (overlay) | Real | Real (process-level) | Real | see below |
-| COSMIC | - | - | - | - | - | - | not evaluated |
+| COSMIC (Pop!_OS 26.04) | Real | Real | Real (overlay) | Real | Refused: no PID | Partial | see below |
 | X11 / XWayland | - | - | - | - | - | - | not evaluated |
 
 No universal compatibility is claimed.
@@ -60,6 +60,27 @@ Sway specifics:
 - The scratchpad (`__i3_scratch`) windows are listed but never offered to the click picker (not visible).
 - `--version` shows what Sway calls its version (`0.6` for swayfx).
 - Confirmed by eye in the VM: the crosshair cursor, the red outline following the hovered window, and Esc cancelling. The cursor needs `wp-cursor-shape`; without it the default cursor stays.
+
+## COSMIC
+
+Validated on `cosmic-comp` from Pop!_OS 26.04 (live session, VM), 2026-12-21:
+
+- `--doctor` detects `cosmic` and reports the `cosmic-comp` PID (`SO_PEERCRED` on the Wayland socket).
+- `--list`, `--focused --inspect`, `--list --json`: title, app id, monitor, size, position and focus.
+- `--focused --graceful` closed a disposable COSMIC Text Editor window; `--dry-run` sent nothing.
+- Click-to-pick through wayreaper's overlay (crosshair and red outline confirmed by eye) returned the clicked window, and Esc cancelled it (seen by eye; the exit code was not captured).
+
+COSMIC specifics:
+
+- Protocols: `ext-foreign-toplevel-list-v1` (identifier, title, app id), `zcosmic_toplevel_info_v1` v3 (state, geometry) and `zcosmic_toplevel_manager_v1` (close), through the `cosmic-protocols` crate. `cosmic-comp` has no `wlr-foreign-toplevel-management`.
+- **No protocol reports a PID.** Windows show `PID -`, `--inspect` has no process details, and SIGTERM, `--force` and `--escalate` are refused with exit 4 ("use --graceful instead"); wayreaper never guesses a PID from the app id. A frozen application that ignores a close request cannot be ended on COSMIC with wayreaper yet.
+- Plain `wayreaper` (SIGTERM) therefore fails after the click; bind keys with `wayreaper --graceful --notify`.
+- Geometry is relative to each output; wayreaper adds the output origin from `wl_output`. A window on several outputs uses the first reported one.
+- `cosmic-comp` sends toplevel state on its next loop turn, after `sync` replies, so wayreaper waits for it (up to 2 s) instead of counting roundtrips. A listing took 0.3 s in the VM.
+- Stacking is not reported; the click picker puts the focused window first, then the listing order. Minimized windows are not offered. Overlapping windows can resolve differently than they look.
+- The close request is sent only if the compositor advertises the `close` capability; the protocol says unsupported requests are ignored, which would make "sent" a lie.
+- Automated tests cover the mapping (states, per-output geometry, click targets) on plain data; there is no fake Wayland server, so the protocol exchange is covered only by the VM run above.
+- Unconfirmed: other `cosmic-comp` versions, multi-monitor layouts, XWayland windows.
 
 ## KDE Plasma
 

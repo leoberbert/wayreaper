@@ -119,7 +119,8 @@ The notification says what actually happened: signal sent versus process exited,
 | **GNOME** (via [extension](docs/GNOME.md)) | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on Shell 50.1, including crosshair and red outline) |
 | **Hyprland** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · disconnect · inspect (validated on 0.56.2; click drawn by wayreaper with layer-shell) |
 | **Sway** | ✅ list · focused · click-to-pick · graceful close · terminate/kill · inspect (validated on a swayfx 0.6 build of sway 1.12; no `--disconnect`) |
-| COSMIC · X11/XWayland | 🚧 planned, not implemented |
+| **COSMIC** | ⚠️ list · focused · click-to-pick · graceful close · inspect (validated on Pop!_OS 26.04). **No PID:** terminate/kill are refused, use `--graceful` |
+| X11/XWayland | 🚧 planned, not implemented |
 
 No universal support is claimed. Evidence per feature: [docs/COMPATIBILITY.md](docs/COMPATIBILITY.md).
 
