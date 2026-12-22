@@ -75,6 +75,23 @@ pub fn sandbox_refusal() -> Option<Error> {
     })
 }
 
+/// Message for a compositor socket that cannot be opened. Inside a Flatpak sandbox the usual
+/// cause is that the socket file is not visible, so say how to expose it.
+pub fn socket_error(path: &Path, err: &io::Error) -> String {
+    let base = format!("cannot connect to {}: {err}", path.display());
+    let unreachable = matches!(
+        err.kind(),
+        io::ErrorKind::NotFound | io::ErrorKind::PermissionDenied
+    );
+    match (pid_sandbox(), std::env::var("FLATPAK_ID")) {
+        (Some(_), Ok(app)) if unreachable => format!(
+            "{base}. The Flatpak sandbox cannot see this socket; grant it with: flatpak override --user --filesystem={} {app} (see docs/FLATPAK.md)",
+            path.display()
+        ),
+        _ => base,
+    }
+}
+
 /// PID of the process at the other end of a connected socket (`SO_PEERCRED`).
 ///
 /// `None` inside a PID-isolating sandbox, where the kernel cannot name a peer that lives in

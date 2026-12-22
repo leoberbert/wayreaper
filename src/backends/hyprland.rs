@@ -15,7 +15,7 @@ use serde::Deserialize;
 
 use crate::backends::WindowBackend;
 use crate::core::capabilities::{BackendCapabilities, Support};
-use crate::core::process::peer_pid;
+use crate::core::process::{peer_pid, socket_error};
 use crate::core::window::{ClientKind, Position, Size, WindowId, WindowInfo};
 use crate::error::{Error, Result};
 use crate::overlay::{self, OutputOrigin, Pick, Rect};
@@ -119,8 +119,8 @@ impl HyprlandBackend {
     }
 
     fn raw(&self, request: &str) -> Result<String> {
-        let mut stream = UnixStream::connect(&self.socket)
-            .map_err(|e| comm(format!("cannot connect to {}: {e}", self.socket.display())))?;
+        let mut stream =
+            UnixStream::connect(&self.socket).map_err(|e| comm(socket_error(&self.socket, &e)))?;
         stream.write_all(request.as_bytes()).map_err(comm)?;
         stream.shutdown(Shutdown::Write).map_err(comm)?;
         let mut reply = String::new();

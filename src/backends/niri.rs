@@ -13,7 +13,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::backends::WindowBackend;
 use crate::core::capabilities::{BackendCapabilities, Support};
-use crate::core::process::peer_pid;
+use crate::core::process::{peer_pid, socket_error};
 use crate::core::window::{Size, WindowId, WindowInfo};
 use crate::error::{Error, Result};
 
@@ -93,8 +93,7 @@ impl NiriBackend {
     }
 
     fn open(&self) -> Result<UnixStream> {
-        UnixStream::connect(&self.socket)
-            .map_err(|e| comm(format!("cannot connect to {}: {e}", self.socket.display())))
+        UnixStream::connect(&self.socket).map_err(|e| comm(socket_error(&self.socket, &e)))
     }
 
     fn call(&self, request: &Request) -> Result<Response> {

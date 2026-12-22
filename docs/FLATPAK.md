@@ -13,7 +13,13 @@ The Flatpak is a **reduced edition**. Use the native package or the release tarb
   flatpak run --filesystem="$SWAYSOCK"    io.github.leoberbert.wayreaper --doctor
   ```
 
-  The file name changes at every login, so a permanent `flatpak override` would have to be redone each time.
+  To make the menu entry work too, grant the socket as a user override instead:
+
+  ```bash
+  flatpak override --user --filesystem="$NIRI_SOCKET" io.github.leoberbert.wayreaper
+  ```
+
+  The file name changes at every login, so the override has to be redone each time. Without it the menu entry shows a notification "no usable backend", and the message names the exact `flatpak override` command to run. `flatpak override --user --reset io.github.leoberbert.wayreaper` removes it.
 
 ## What it grants
 

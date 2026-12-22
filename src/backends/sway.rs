@@ -12,7 +12,7 @@ use serde::Deserialize;
 
 use crate::backends::WindowBackend;
 use crate::core::capabilities::{BackendCapabilities, Support};
-use crate::core::process::peer_pid;
+use crate::core::process::{peer_pid, socket_error};
 use crate::core::window::{ClientKind, Position, Size, WindowId, WindowInfo};
 use crate::error::{Error, Result};
 use crate::overlay::{self, OutputOrigin, Pick, Rect};
@@ -224,8 +224,8 @@ impl SwayBackend {
     }
 
     fn call(&self, message_type: u32, payload: &str) -> Result<String> {
-        let mut stream = UnixStream::connect(&self.socket)
-            .map_err(|e| comm(format!("cannot connect to {}: {e}", self.socket.display())))?;
+        let mut stream =
+            UnixStream::connect(&self.socket).map_err(|e| comm(socket_error(&self.socket, &e)))?;
         let mut message = Vec::with_capacity(14 + payload.len());
         message.extend_from_slice(MAGIC);
         message.extend_from_slice(&(payload.len() as u32).to_ne_bytes());
