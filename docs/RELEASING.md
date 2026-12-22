@@ -1,0 +1,26 @@
+# Releasing
+
+A release is a tag. The `Release` workflow does the rest.
+
+1. In `Cargo.toml`, set the new `version`. Run `cargo build` so `Cargo.lock` follows.
+2. In `CHANGELOG.md`, rename `## Unreleased` to `## X.Y.Z` (the heading must start with the version, e.g. `## 0.2.0 - 2027-01-15`) and add a fresh `## Unreleased` above it.
+3. Commit, push to `main`, and wait for CI to pass.
+4. Tag and push:
+
+   ```bash
+   git tag -a vX.Y.Z -m "WayReaper X.Y.Z"
+   git push origin vX.Y.Z
+   ```
+
+The workflow then:
+
+- refuses to continue if the tag differs from the `Cargo.toml` version, or if the changelog has no section for it;
+- runs `fmt`, `clippy` and the tests;
+- builds `x86_64` and `aarch64` tarballs with `scripts/package.sh` on Ubuntu 22.04 runners (oldest glibc available there) and checks that the packed binary runs and that its checksum matches;
+- publishes a GitHub release with the tarballs, their `.sha256` files and the changelog section as notes. A tag with a hyphen (`v0.2.0-rc.1`) is published as a pre-release.
+
+Nothing is published without a tag. **Actions, Run workflow** on a branch builds the same artifacts and uploads them to the run, which is the way to check the pipeline before tagging.
+
+Run `scripts/package.sh` locally to see exactly what CI will pack. The archive is reproducible: the same commit gives the same SHA-256.
+
+Not covered yet: signing, build provenance attestations, and distribution packages (AUR, COPR, DEB/RPM).

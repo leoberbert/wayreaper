@@ -1,0 +1,107 @@
+name: Release
+
+# A tag `vX.Y.Z` (or `vX.Y.Z-rc.1`) builds, verifies and publishes a GitHub release.
+# "Run workflow" on a branch builds the same artifacts without publishing anything.
+on:
+  push:
+    tags: ["v*.*.*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Read the version from Cargo.toml
+        id: version
+        run: |
+          version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -n 1)
+          [ -n "$version" ] || { echo "::error::cannot read the version from Cargo.toml"; exit 1; }
+          echo "version=$version" >>"$GITHUB_OUTPUT"
+      - name: The tag must match Cargo.toml
+        if: github.ref_type == 'tag'
+        run: |
+          [ "v${{ steps.version.outputs.version }}" = "$GITHUB_REF_NAME" ] || {
+            echo "::error::tag $GITHUB_REF_NAME does not match Cargo.toml version ${{ steps.version.outputs.version }}"
+            exit 1
+          }
+      - name: The changelog must describe this version
+        if: github.ref_type == 'tag'
+        run: |
+          grep -q "^## ${{ steps.version.outputs.version }}\b" CHANGELOG.md || {
+            echo "::error::CHANGELOG.md has no '## ${{ steps.version.outputs.version }}' section (see docs/RELEASING.md)"
+            exit 1
+          }
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all -- --check
+      - run: cargo clippy --all-targets --all-features --locked -- -D warnings
+      - run: cargo test --all-features --locked
+
+  build:
+    needs: verify
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The oldest runner image, so the binary needs the oldest glibc.
+          - { os: ubuntu-22.04, arch: x86_64 }
+          - { os: ubuntu-22.04-arm, arch: aarch64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.arch }}
+      - run: scripts/package.sh dist
+      - name: Smoke the packaged binary
+        run: |
+          tar -xzf dist/*.tar.gz -C dist
+          "dist/wayreaper-${{ needs.verify.outputs.version }}-${{ matrix.arch }}-linux/wayreaper" --version
+          (cd dist && sha256sum -c ./*.sha256)
+      - uses: actions/upload-artifact@v5
+        with:
+          name: tarball-${{ matrix.arch }}
+          path: |
+            dist/*.tar.gz
+            dist/*.tar.gz.sha256
+          if-no-files-found: error
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [verify, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Release notes from the changelog
+        run: |
+          awk -v v="${{ needs.verify.outputs.version }}" '
+            /^## / { in_section = ($2 == v); next }
+            in_section { print }
+          ' CHANGELOG.md >notes.md
+          [ -s notes.md ] || { echo "::error::the changelog section for ${{ needs.verify.outputs.version }} is empty"; exit 1; }
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          prerelease=()
+          case "$GITHUB_REF_NAME" in *-*) prerelease=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --title "WayReaper $GITHUB_REF_NAME" \
+            --notes-file notes.md \
+            --verify-tag \
+            "${prerelease[@]}"
